@@ -901,7 +901,7 @@
   }
 
   // ---------- Entdecken-Leiste (Karten unten auf der Karte) ----------
-  const discover = { collapsed: localStorage.getItem("stadtapp.discoverCollapsed") === "1", lastRandom: null, popupOpen: false };
+  const discover = { collapsed: localStorage.getItem("stadtapp.discoverCollapsed") !== "0", lastRandom: null, popupOpen: false };
   map.on("popupopen", () => { discover.popupOpen = true; if (isMobile()) updateDiscoverVisibility(); });
   map.on("popupclose", () => {
     discover.popupOpen = false;
