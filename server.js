@@ -20,6 +20,14 @@ const CITY = {
   bbox: [-3.02, 43.21, -2.86, 43.30]
 };
 
+// Karlsruhe erhält eine eigene Ansicht; Bilbaos Konfiguration und APIs bleiben bestehen.
+const KARLSRUHE = {
+  name: "Karlsruhe",
+  center: [49.009, 8.407],
+  zoom: 14,
+  bbox: [8.28, 48.91, 8.56, 49.08]
+};
+
 // Daten beim Start laden (legt data/db.json an, falls nicht vorhanden)
 store.data();
 
@@ -35,6 +43,10 @@ app.use("/api/route", routing.router);
 
 app.get("/", (req, res) => {
   res.render("index", { city: CITY });
+});
+
+app.get("/karlsruhe", (req, res) => {
+  res.render("karlsruhe", { city: KARLSRUHE });
 });
 
 app.listen(3000, "0.0.0.0", () => {
