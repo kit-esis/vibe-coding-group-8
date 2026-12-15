@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="de">
+<html lang="<%= lang %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="<%= city.accent %>">
-  <title><%= city.name %> entdecken · StadtApp</title>
-  <meta name="description" content="<%= city.tagline %>">
+  <title><%= cityName(city) %> · StadtApp</title>
+  <meta name="description" content="<%= t('city.' + city.id + '.tagline') %>">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'><%= city.icon %></text></svg>">
   <link rel="stylesheet" href="/vendor/inter/index.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
@@ -17,127 +17,134 @@
 
   <header class="navbar">
     <div class="brand-wrap">
-      <button type="button" class="brand" id="btn-city" aria-haspopup="true" aria-expanded="false" aria-controls="city-menu" title="Stadt wechseln">
+      <button type="button" class="brand" id="btn-city" aria-haspopup="true" aria-expanded="false" aria-controls="city-menu" title="<%= t('nav.switchCity') %>">
         <span class="brand-logo" aria-hidden="true"><%= city.icon %></span>
         <span class="brand-text">
           <span class="brand-kicker">StadtApp</span>
-          <span class="brand-name"><%= city.name %></span>
+          <span class="brand-name"><%= cityName(city) %></span>
         </span>
         <svg class="i brand-chevron"><use href="#i-chevron-down"/></svg>
       </button>
       <div id="city-menu" class="city-menu" hidden>
-        <div class="city-menu-title">Stadt wechseln</div>
+        <div class="city-menu-title"><%= t('nav.switchCity') %></div>
         <% cities.forEach(function (c) { %>
           <a class="city-menu-item<%= c.id === city.id ? ' current' : '' %>" href="/<%= c.id %>" style="--c: <%= c.accent %>">
             <span class="city-menu-icon"><%= c.icon %></span>
-            <span class="item-text"><span class="item-title"><%= c.name %></span><span class="item-sub"><%= c.country %></span></span>
-            <% if (c.id === city.id) { %><span class="city-menu-current">aktuell</span><% } %>
+            <span class="item-text"><span class="item-title"><%= cityName(c) %></span><span class="item-sub"><%= t('city.' + c.id + '.country') %></span></span>
+            <% if (c.id === city.id) { %><span class="city-menu-current"><%= t('nav.current') %></span><% } %>
           </a>
         <% }) %>
-        <a class="city-menu-all" href="/"><svg class="i"><use href="#i-grid"/></svg> Alle Städte</a>
+        <a class="city-menu-all" href="/"><svg class="i"><use href="#i-grid"/></svg> <%= t('nav.allCities') %></a>
+        <div class="city-menu-langs" role="group" aria-label="<%= t('lang.choose') %>">
+          <span class="city-menu-title"><%= t('lang.choose') %></span>
+          <div class="lang-chips">
+            <% languages.forEach(function (l) { %><a href="?lang=<%= l.code %>" lang="<%= l.code %>" class="lang-chip<%= l.code === lang ? ' current' : '' %>"<%- l.code === lang ? ' aria-current="true"' : '' %>><%= l.short %></a><% }) %>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="search-wrap" role="search">
       <svg class="i search-icon" aria-hidden="true"><use href="#i-search"/></svg>
-      <input id="search-input" type="search" placeholder="Orte und Adressen in <%= city.name %> suchen" autocomplete="off"
-             aria-label="Orte und Adressen suchen" aria-controls="search-results" aria-expanded="false">
+      <input id="search-input" type="search" placeholder="<%= t('nav.search', { city: cityName(city) }) %>" autocomplete="off"
+             aria-label="<%= t('nav.search', { city: cityName(city) }) %>" aria-controls="search-results" aria-expanded="false">
       <div id="search-results" class="search-results" hidden></div>
     </div>
 
-    <nav class="nav-actions" aria-label="Funktionen">
-      <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="Liste aller Orte">
-        <svg class="i"><use href="#i-list"/></svg><span class="btn-label">Liste</span>
+    <nav class="nav-actions" aria-label="StadtApp">
+      <%- include("partials/lang-switch") %>
+      <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="<%= t('nav.listTitle') %>">
+        <svg class="i"><use href="#i-list"/></svg><span class="btn-label"><%= t('nav.list') %></span>
       </button>
-      <button type="button" id="btn-tours" class="btn btn-ghost" aria-expanded="false" aria-controls="tours-panel" title="Touren">
-        <svg class="i"><use href="#i-route"/></svg><span class="btn-label">Touren</span>
+      <button type="button" id="btn-tours" class="btn btn-ghost" aria-expanded="false" aria-controls="tours-panel" title="<%= t('nav.tours') %>">
+        <svg class="i"><use href="#i-route"/></svg><span class="btn-label"><%= t('nav.tours') %></span>
       </button>
-      <button type="button" id="btn-filter" class="btn btn-ghost" aria-expanded="false" aria-controls="filter-panel" title="Kategorien filtern">
-        <svg class="i"><use href="#i-filter"/></svg><span class="btn-label">Filter</span><span id="filter-badge" class="badge" hidden></span>
+      <button type="button" id="btn-filter" class="btn btn-ghost" aria-expanded="false" aria-controls="filter-panel" title="<%= t('nav.filterTitle') %>">
+        <svg class="i"><use href="#i-filter"/></svg><span class="btn-label"><%= t('nav.filter') %></span><span id="filter-badge" class="badge" hidden></span>
       </button>
-      <a class="btn btn-ghost btn-feedback" href="/feedback?city=<%= city.id %>" title="Feedback zur StadtApp abgeben">
-        <svg class="i"><use href="#i-message"/></svg><span class="btn-label">Feedback</span>
+      <a class="btn btn-ghost btn-feedback" href="/feedback?city=<%= city.id %>" title="<%= t('nav.feedbackTitle') %>">
+        <svg class="i"><use href="#i-message"/></svg><span class="btn-label"><%= t('nav.feedback') %></span>
       </a>
-      <button type="button" id="btn-new-poi" class="btn btn-primary" title="Neuer POI" aria-label="Neuer POI">
-        <svg class="i"><use href="#i-plus"/></svg><span class="btn-label">Neuer POI</span>
+      <button type="button" id="btn-new-poi" class="btn btn-primary" title="<%= t('nav.newPoi') %>" aria-label="<%= t('nav.newPoi') %>">
+        <svg class="i"><use href="#i-plus"/></svg><span class="btn-label"><%= t('nav.newPoi') %></span>
       </button>
     </nav>
   </header>
 
   <main class="map-wrap">
-    <div id="map" aria-label="Karte von <%= city.name %>"></div>
+    <div id="map" aria-label="<%= cityName(city) %>"></div>
 
     <div class="map-fabs">
-      <button type="button" class="fab" id="btn-locate" title="Mein Standort" aria-label="Mein Standort anzeigen"><svg class="i"><use href="#i-locate"/></svg></button>
-      <button type="button" class="fab" id="btn-help" title="Hilfe" aria-label="Kurze Anleitung anzeigen"><svg class="i"><use href="#i-help"/></svg></button>
+      <button type="button" class="fab" id="btn-locate" title="<%= t('fab.locate') %>" aria-label="<%= t('fab.locate') %>"><svg class="i"><use href="#i-locate"/></svg></button>
+      <button type="button" class="fab" id="btn-help" title="<%= t('fab.help') %>" aria-label="<%= t('fab.help') %>"><svg class="i"><use href="#i-help"/></svg></button>
     </div>
 
     <div id="empty-hint" class="empty-hint" hidden>
       <span class="empty-hint-icon"><svg class="i"><use href="#i-sparkle"/></svg></span>
-      <span>Noch keine Orte in <%= city.name %>. Leg mit <b>Neuer POI</b> den ersten an!</span>
+      <span><%- t('empty.hint', { city: cityName(city) }) %></span>
     </div>
 
-    <section id="list-panel" class="panel list-panel" hidden aria-label="Liste aller Orte">
+    <section id="list-panel" class="panel list-panel" hidden aria-label="<%= t('nav.listTitle') %>">
       <header class="panel-header">
         <div>
-          <h2>Orte in <%= city.name %></h2>
+          <h2><%= t('list.title', { city: cityName(city) }) %></h2>
           <span id="list-count" class="panel-sub"></span>
         </div>
-        <button type="button" class="icon-btn" data-action="close-list" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
+        <button type="button" class="icon-btn" data-action="close-list" aria-label="<%= t('common.close') %>"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <ul id="poi-list" class="poi-list"></ul>
       <p id="list-hidden-note" class="list-note" hidden></p>
     </section>
 
-    <section id="tours-panel" class="panel tours-panel" hidden aria-label="Touren">
+    <section id="tours-panel" class="panel tours-panel" hidden aria-label="<%= t('tours.title') %>">
       <header class="panel-header">
         <div>
-          <h2 id="tours-title">Touren</h2>
-          <span id="tours-sub" class="panel-sub">Rundgänge durch <%= city.name %></span>
+          <h2 id="tours-title"><%= t('tours.title') %></h2>
+          <span id="tours-sub" class="panel-sub"><%= t('tours.sub', { city: cityName(city) }) %></span>
         </div>
-        <button type="button" class="icon-btn" data-action="close-tours" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
+        <button type="button" class="icon-btn" data-action="close-tours" aria-label="<%= t('common.close') %>"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <div id="tours-body" class="tours-body"></div>
     </section>
 
-    <section id="filter-panel" class="panel filter-panel" hidden aria-label="Kategorien filtern">
+    <section id="filter-panel" class="panel filter-panel" hidden aria-label="<%= t('nav.filterTitle') %>">
       <header class="panel-header">
         <div>
-          <h2>Kategorien</h2>
-          <span class="panel-sub">Was soll auf der Karte erscheinen?</span>
+          <h2><%= t('filter.title') %></h2>
+          <span class="panel-sub"><%= t('filter.sub') %></span>
         </div>
-        <button type="button" class="icon-btn" data-action="close-filter" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
+        <button type="button" class="icon-btn" data-action="close-filter" aria-label="<%= t('common.close') %>"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <ul id="filter-list" class="filter-list"></ul>
       <footer class="panel-footer">
-        <button type="button" class="btn btn-ghost btn-sm" data-action="filter-all">Alle zeigen</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="filter-none">Alle ausblenden</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="filter-all"><%= t('filter.all') %></button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="filter-none"><%= t('filter.none') %></button>
       </footer>
     </section>
 
-    <section id="route-panel" class="panel route-panel" hidden aria-label="Routenplanung">
+    <section id="route-panel" class="panel route-panel" hidden aria-label="<%= t('route.kicker') %>">
       <header class="panel-header">
         <div>
-          <span class="panel-kicker">Route hierher</span>
+          <span class="panel-kicker"><%= t('route.kicker') %></span>
           <h2 id="route-title">Route</h2>
         </div>
-        <button type="button" class="icon-btn" data-action="close-route" aria-label="Route ausblenden"><svg class="i"><use href="#i-x"/></svg></button>
+        <button type="button" class="icon-btn" data-action="close-route" aria-label="<%= t('route.hide') %>"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <div class="route-body">
-        <div class="mode-switch" role="group" aria-label="Fortbewegungsart">
-          <button type="button" class="mode-btn" data-action="route-mode" data-mode="foot"><span>🚶</span> Zu Fuß</button>
-          <button type="button" class="mode-btn" data-action="route-mode" data-mode="bike"><span>🚲</span> Fahrrad</button>
-          <button type="button" class="mode-btn" data-action="route-mode" data-mode="car"><span>🚗</span> Auto</button>
+        <div class="mode-switch" role="group" aria-label="<%= t('mode.group') %>">
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="foot"><span>🚶</span> <%= t('mode.foot') %></button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="bike"><span>🚲</span> <%= t('mode.bike') %></button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="car"><span>🚗</span> <%= t('mode.car') %></button>
         </div>
         <div id="route-info" class="route-info" aria-live="polite"></div>
-        <button type="button" class="btn btn-ghost btn-sm route-hide" data-action="close-route">Route ausblenden</button>
+        <button type="button" class="btn btn-ghost btn-sm route-hide" data-action="close-route"><%= t('route.hide') %></button>
       </div>
     </section>
 
     <div id="pick-hint" class="pick-hint" hidden>
       <span class="pick-hint-icon"><svg class="i"><use href="#i-pin"/></svg></span>
-      <span><b>Wo ist dein Ort?</b><br>Tippe auf die passende Stelle in der Karte.</span>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-pick">Abbrechen</button>
+      <span><b><%= t('pick.title') %></b><br><%= t('pick.text') %></span>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-pick"><%= t('common.cancel') %></button>
     </div>
   </main>
 
@@ -147,16 +154,16 @@
     <div class="modal-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div class="welcome-hero" style="--photo: url('<%= city.photo.url %>')">
         <span class="welcome-icon"><%= city.icon %></span>
-        <h2 id="welcome-title">Willkommen in <%= city.name %>!</h2>
-        <p><%= city.tagline %></p>
+        <h2 id="welcome-title"><%= t('welcome.title', { city: cityName(city) }) %></h2>
+        <p><%= t('city.' + city.id + '.tagline') %></p>
       </div>
       <ol class="welcome-steps">
-        <li><span class="step-icon"><svg class="i"><use href="#i-search"/></svg></span><div><b>Entdecken</b><span>Suche Orte oder öffne die Liste – ein Klick zeigt dir alle Infos.</span></div></li>
-        <li><span class="step-icon"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Eigene Orte teilen</b><span>Mit „Neuer POI“ trägst du deine Lieblingsorte samt Geschichte ein.</span></div></li>
-        <li><span class="step-icon"><svg class="i"><use href="#i-route"/></svg></span><div><b>Losziehen</b><span>Lass dir den Weg zeigen oder folge einer Tour durch die Stadt.</span></div></li>
+        <li><span class="step-icon"><svg class="i"><use href="#i-search"/></svg></span><div><b><%= t('welcome.s1t') %></b><span><%= t('welcome.s1') %></span></div></li>
+        <li><span class="step-icon"><svg class="i"><use href="#i-plus"/></svg></span><div><b><%= t('welcome.s2t') %></b><span><%= t('welcome.s2') %></span></div></li>
+        <li><span class="step-icon"><svg class="i"><use href="#i-route"/></svg></span><div><b><%= t('welcome.s3t') %></b><span><%= t('welcome.s3') %></span></div></li>
       </ol>
       <footer class="modal-footer">
-        <button type="button" class="btn btn-primary btn-block" data-action="close-welcome">Los geht's</button>
+        <button type="button" class="btn btn-primary btn-block" data-action="close-welcome"><%= t('welcome.go') %></button>
       </footer>
     </div>
   </div>
@@ -167,42 +174,42 @@
     <form id="poi-form" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="poi-form-title" novalidate>
       <header class="modal-header">
         <div>
-          <span class="panel-kicker" id="poi-form-kicker">Neuer Ort in <%= city.name %></span>
-          <h2 id="poi-form-title">Neuer POI</h2>
+          <span class="panel-kicker" id="poi-form-kicker"><%= t('form.kicker', { city: cityName(city) }) %></span>
+          <h2 id="poi-form-title"><%= t('form.new') %></h2>
         </div>
-        <button type="button" class="icon-btn" data-action="close-modal" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="<%= t('common.close') %>"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
 
       <label class="field">
-        <span>Titel <em>*</em></span>
-        <input name="title" type="text" maxlength="120" required autocomplete="off" placeholder="Wie heißt der Ort?">
+        <span><%= t('form.title') %> <em>*</em></span>
+        <input name="title" type="text" maxlength="120" required autocomplete="off" placeholder="<%= t('form.titlePh') %>">
       </label>
 
       <label class="field">
-        <span>Kategorie</span>
+        <span><%= t('form.category') %></span>
         <select name="categoryId" id="poi-category"></select>
       </label>
 
       <label class="field">
-        <span>Beschreibung</span>
-        <textarea name="description" rows="4" maxlength="2000" placeholder="Was macht diesen Ort besonders? Gibt es eine Geschichte dazu?"></textarea>
+        <span><%= t('form.description') %></span>
+        <textarea name="description" rows="4" maxlength="2000" placeholder="<%= t('form.descriptionPh') %>"></textarea>
       </label>
 
       <label class="field">
-        <span>Adresse <small id="address-status" class="muted"></small></span>
-        <input name="address" type="text" maxlength="300" autocomplete="off" placeholder="Straße und Hausnummer">
+        <span><%= t('form.address') %> <small id="address-status" class="muted"></small></span>
+        <input name="address" type="text" maxlength="300" autocomplete="off" placeholder="<%= t('form.addressPh') %>">
       </label>
 
       <label class="field">
-        <span>Autor:in</span>
-        <input name="author" type="text" maxlength="80" autocomplete="nickname" placeholder="Dein Name">
+        <span><%= t('form.author') %></span>
+        <input name="author" type="text" maxlength="80" autocomplete="nickname" placeholder="<%= t('form.authorPh') %>">
       </label>
 
       <p id="poi-form-error" class="form-error" role="alert" hidden></p>
 
       <footer class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-action="close-modal">Abbrechen</button>
-        <button type="submit" class="btn btn-primary" id="poi-submit">Speichern</button>
+        <button type="button" class="btn btn-ghost" data-action="close-modal"><%= t('common.cancel') %></button>
+        <button type="submit" class="btn btn-primary" id="poi-submit"><%= t('common.save') %></button>
       </footer>
     </form>
   </div>
@@ -213,10 +220,10 @@
     <div class="modal-card modal-small confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
       <span class="confirm-icon"><svg class="i"><use href="#i-trash"/></svg></span>
       <p id="confirm-text"></p>
-      <p class="muted confirm-sub">Das kann nicht rückgängig gemacht werden.</p>
+      <p class="muted confirm-sub"><%= t('confirm.irreversible') %></p>
       <footer class="modal-footer">
-        <button type="button" class="btn btn-ghost" data-action="confirm-no">Abbrechen</button>
-        <button type="button" class="btn btn-danger" data-action="confirm-yes">Löschen</button>
+        <button type="button" class="btn btn-ghost" data-action="confirm-no"><%= t('common.cancel') %></button>
+        <button type="button" class="btn btn-danger" data-action="confirm-yes"><%= t('common.delete') %></button>
       </footer>
     </div>
   </div>
@@ -224,7 +231,10 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script>
-    window.CITY = <%- JSON.stringify(city) %>;
+    window.CITY = <%- JSON.stringify(Object.assign({}, city, { name: cityName(city) })) %>;
+    window.LANG = <%- JSON.stringify({ code: lang, locale: locale }) %>;
+    window.I18N = <%- JSON.stringify(dict) %>;
+    window.CITY_FORMS = <%- JSON.stringify(cityForms) %>;
   </script>
   <script src="/vendor/leaflet/leaflet.js"></script>
   <script src="/js/app.js"></script>

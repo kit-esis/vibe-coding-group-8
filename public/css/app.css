@@ -133,6 +133,7 @@ button { font-family: inherit; }
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   animation: pop 0.16s var(--ease);
+  z-index: 1600;
 }
 .city-menu-title {
   padding: 6px 10px 8px;
@@ -525,7 +526,7 @@ button { font-family: inherit; }
 /* ---------- Fenster (Panels) ---------- */
 .panel {
   position: absolute;
-  z-index: 950;
+  z-index: 1050; /* über den Leaflet-Steuerelementen (1000) */
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -547,7 +548,7 @@ button { font-family: inherit; }
 .panel-sub { display: block; margin-top: 2px; font-size: 0.84rem; color: var(--muted); }
 .panel-kicker { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; color: var(--accent); margin-bottom: 2px; }
 .panel-footer { display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
-.panel-footer .btn { flex: 1; }
+.panel-footer .btn { flex: 1; min-width: 0; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; }
 
 .filter-panel { top: 16px; right: 16px; width: 300px; max-height: calc(100% - 32px); }
 .filter-list { list-style: none; margin: 0; padding: 6px; overflow: auto; }
@@ -938,4 +939,63 @@ button { font-family: inherit; }
   #btn-new-poi .btn-label { display: none; }
   #btn-new-poi { width: 40px; padding: 0; }
   .nav-actions .btn-ghost { width: 38px; }
+}
+
+/* ---------- Sprachauswahl ---------- */
+.lang-switch { position: relative; }
+.lang-switch > summary { list-style: none; gap: 6px; }
+.lang-switch > summary::-webkit-details-marker { display: none; }
+.lang-switch[open] > summary { background: var(--surface); color: var(--text); }
+.lang-code { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.3px; }
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 1600;
+  width: 190px;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  animation: pop 0.16s var(--ease);
+}
+.lang-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 550;
+}
+.lang-item:hover { background: var(--surface); }
+.lang-item.current { background: var(--accent-soft); }
+.lang-short {
+  display: grid; place-items: center;
+  width: 30px; height: 24px; border-radius: 6px;
+  background: var(--surface-2); font-size: 0.72rem; font-weight: 750; color: var(--text-2);
+}
+.lang-check { margin-left: auto; color: var(--accent); font-weight: 700; }
+@media (max-width: 1100px) {
+  .nav-actions .lang-switch > summary { width: auto; padding: 0 10px; }
+}
+@media (max-width: 440px) {
+  .lang-code { display: none; }
+  .nav-actions .lang-switch > summary { width: 38px; padding: 0; }
+}
+
+/* Sprachwahl im Stadtmenü – nur auf dem Handy, dort ist in der Leiste kein Platz */
+.city-menu-langs { display: none; padding: 8px 4px 4px; border-top: 1px solid var(--border); margin-top: 4px; }
+.city-menu-langs .city-menu-title { display: block; padding: 0 6px 8px; }
+.lang-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.lang-chip {
+  display: grid; place-items: center; height: 38px; border-radius: 10px;
+  background: var(--surface); color: var(--text); text-decoration: none; font-weight: 700; font-size: 0.85rem;
+}
+.lang-chip.current { background: var(--accent); color: #fff; }
+@media (max-width: 720px) {
+  .nav-actions .lang-switch { display: none; }
+  .city-menu-langs { display: block; }
 }

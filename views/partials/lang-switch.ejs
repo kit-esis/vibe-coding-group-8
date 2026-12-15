@@ -1,0 +1,23 @@
+<details class="lang-switch">
+  <summary class="btn btn-ghost" title="<%= t('lang.choose') %>" aria-label="<%= t('lang.choose') %>">
+    <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+    <span class="lang-code"><%= languages.find(function (l) { return l.code === lang; }).short %></span>
+  </summary>
+  <div class="lang-menu" role="menu">
+    <% languages.forEach(function (l) { %>
+      <a role="menuitem" href="?lang=<%= l.code %>" class="lang-item<%= l.code === lang ? ' current' : '' %>" lang="<%= l.code %>">
+        <span class="lang-short"><%= l.short %></span><%= l.label %>
+        <% if (l.code === lang) { %><span class="lang-check">✓</span><% } %>
+      </a>
+    <% }) %>
+  </div>
+</details>
+<script>
+  (function () {
+    function closeAll(except) {
+      document.querySelectorAll("details.lang-switch[open]").forEach(function (d) { if (d !== except) d.removeAttribute("open"); });
+    }
+    document.addEventListener("click", function (e) { closeAll(e.target.closest && e.target.closest("details.lang-switch")); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeAll(null); });
+  })();
+</script>

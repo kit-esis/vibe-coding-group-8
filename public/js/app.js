@@ -6,6 +6,14 @@
   const storeKey = (name) => `stadtapp.${city.id}.${name}`;
 
   // ---------- Hilfsfunktionen ----------
+  // Übersetzungen (aus lib/i18n.js, vom Server in die Seite geschrieben)
+  const t = (key, vars = {}) => {
+    const all = vars.city ? { ...(window.CITY_FORMS || {}), ...vars } : vars; // baskische Ortsformen
+    return String((window.I18N || {})[key] ?? key).replace(/\{(\w+)\}/g, (_, n) => (all[n] ?? ""));
+  };
+  const locale = (window.LANG && window.LANG.locale) || "de-DE";
+  const LANG_CODE = (window.LANG && window.LANG.code) || "de";
+  const stopsLabel = (n) => (n === 1 ? t("tour.stops1") : t("tour.stopsN", { n }));
   const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const spinner = (text) => `<div class="loading-line"><span class="spinner"></span>${escapeHtml(text)}</div>`;
   const $ = (sel) => document.querySelector(sel);
@@ -24,7 +32,7 @@
     });
     if (res.status === 204) return null;
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || `Fehler ${res.status}`);
+    if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
     return data;
   }
 
@@ -44,7 +52,7 @@
 
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende'
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + t("map.contributors")
   }).addTo(map);
 
   window.addEventListener("resize", () => map.invalidateSize());
@@ -66,6 +74,7 @@
   };
 
   const DEFAULT_CATEGORY = { id: "sonstiges", name: "Sonstiges", color: "#546e7a", icon: "📍" };
+  const catName = (cat) => t(`cat.${cat.id}`) === `cat.${cat.id}` ? cat.name : t(`cat.${cat.id}`);
 
   function categoryOf(poi) {
     return state.categories.get(poi.categoryId) || state.categories.get("sonstiges") || DEFAULT_CATEGORY;
@@ -82,11 +91,11 @@
   }
 
   function categoryBadge(cat) {
-    return `<span class="cat-badge" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</span>`;
+    return `<span class="cat-badge" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.icon)} ${escapeHtml(catName(cat))}</span>`;
   }
 
   function popupHtml(poi) {
-    const author = poi.author ? `<div class="meta">${icon("user")}<span>Eingetragen von ${escapeHtml(poi.author)}</span></div>` : "";
+    const author = poi.author ? `<div class="meta">${icon("user")}<span>${escapeHtml(t("popup.by", { name: poi.author }))}</span></div>` : "";
     const address = poi.address ? `<div class="meta">${icon("pin")}<span>${escapeHtml(poi.address)}</span></div>` : "";
     const desc = poi.description ? `<p>${escapeHtml(poi.description)}</p>` : "";
     return `
@@ -97,9 +106,9 @@
         ${address}
         ${author}
         <div class="actions">
-          <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="poi" data-id="${poi.id}">${icon("nav")} Route hierher</button>
-          <button type="button" class="icon-btn" data-action="edit-poi" data-id="${poi.id}" title="Bearbeiten" aria-label="Bearbeiten">${icon("pencil")}</button>
-          <button type="button" class="icon-btn danger" data-action="delete-poi" data-id="${poi.id}" title="Löschen" aria-label="Löschen">${icon("trash")}</button>
+          <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="poi" data-id="${poi.id}">${icon("nav")} ${t("popup.routeHere")}</button>
+          <button type="button" class="icon-btn" data-action="edit-poi" data-id="${poi.id}" title="${t("common.edit")}" aria-label="${t("common.edit")}">${icon("pencil")}</button>
+          <button type="button" class="icon-btn danger" data-action="delete-poi" data-id="${poi.id}" title="${t("common.delete")}" aria-label="${t("common.delete")}">${icon("trash")}</button>
         </div>
       </div>`;
   }
@@ -166,7 +175,7 @@
       state.loaded = true;
       applyFilter();
     } catch (err) {
-      toast("POIs konnten nicht geladen werden.", "error");
+      toast(t("toast.poisFail"), "error");
     }
   }
 
@@ -212,7 +221,7 @@
       return address;
     } catch (err) {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${latlng.lat}&lon=${latlng.lng}`;
-      const res = await fetch(url, { headers: { "Accept-Language": "de,es,en" } });
+      const res = await fetch(url, { headers: { "Accept-Language": `${(window.LANG || {}).code || "de"},de,en` } });
       if (!res.ok) throw new Error("Nominatim nicht erreichbar");
       const data = await res.json();
       return data.display_name || "";
@@ -222,16 +231,16 @@
   async function prefillAddress(latlng) {
     const requestId = ++addressRequest;
     addressInput.dataset.userEdited = "";
-    addressStatus.textContent = "(wird ermittelt …)";
+    addressStatus.textContent = t("form.addrLoading");
     try {
       const address = await reverseGeocode(latlng);
       // Nicht überschreiben, wenn inzwischen selbst etwas eingetragen wurde
       if (requestId === addressRequest && !addressInput.dataset.userEdited) {
         addressInput.value = address || "";
       }
-      if (requestId === addressRequest) addressStatus.textContent = address ? "" : "(keine Adresse gefunden)";
+      if (requestId === addressRequest) addressStatus.textContent = address ? "" : t("form.addrNone");
     } catch (err) {
-      if (requestId === addressRequest) addressStatus.textContent = "(automatisch nicht möglich)";
+      if (requestId === addressRequest) addressStatus.textContent = t("form.addrFail");
     }
   }
 
@@ -244,7 +253,7 @@
     state.editingId = poi ? poi.id : null;
     state.newPosition = poi ? null : latlng;
 
-    $("#poi-form-title").textContent = poi ? "POI bearbeiten" : "Neuer POI";
+    $("#poi-form-title").textContent = poi ? t("form.edit") : t("form.new");
 
     if (poi) {
       form.elements.title.value = poi.title;
@@ -287,7 +296,7 @@
       categoryId: form.elements.categoryId.value
     };
     if (!payload.title) {
-      errorEl.textContent = "Bitte einen Titel angeben.";
+      errorEl.textContent = t("form.needTitle");
       errorEl.hidden = false;
       form.elements.title.focus();
       return;
@@ -311,7 +320,7 @@
       const marker = renderPoi(poi);
       applyFilter();
       marker.openPopup();
-      toast(editingId ? "POI gespeichert." : "POI angelegt.");
+      toast(editingId ? t("toast.poiSaved") : t("toast.poiCreated"));
     } catch (err) {
       errorEl.textContent = err.message;
       errorEl.hidden = false;
@@ -347,13 +356,13 @@
   async function deletePoi(id) {
     const poi = state.pois.get(id);
     if (!poi) return;
-    const ok = await confirmDialog(`„${poi.title}“ wirklich löschen?`);
+    const ok = await confirmDialog(t("confirm.deletePoi", { name: poi.title }));
     if (!ok) return;
     try {
       await api("DELETE", `${API}/pois/${id}`);
       removePoi(id);
       await reloadTours();
-      toast("POI gelöscht.");
+      toast(t("toast.poiDeleted"));
     } catch (err) {
       toast(err.message, "error");
     }
@@ -363,7 +372,7 @@
   function fillCategorySelect() {
     const select = $("#poi-category");
     select.innerHTML = [...state.categories.values()]
-      .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`)
+      .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(catName(c))}</option>`)
       .join("");
   }
 
@@ -395,7 +404,7 @@
         <label>
           <input type="checkbox" data-category="${escapeHtml(c.id)}" ${state.hiddenCategories.has(c.id) ? "" : "checked"}>
           <span class="cat-dot" style="--c:${escapeHtml(c.color)}">${escapeHtml(c.icon)}</span>
-          <span class="cat-name">${escapeHtml(c.name)}</span>
+          <span class="cat-name">${escapeHtml(catName(c))}</span>
           <span class="cat-count">${counts[c.id] || 0}</span>
         </label>
       </li>`).join("");
@@ -466,12 +475,12 @@
 
   // ---------- Liste ----------
   function sortedPois() {
-    return [...state.pois.values()].sort((a, b) => a.title.localeCompare(b.title, "de"));
+    return [...state.pois.values()].sort((a, b) => a.title.localeCompare(b.title, LANG_CODE));
   }
 
   function poiItemHtml(poi, action) {
     const cat = categoryOf(poi);
-    const sub = [cat.name, poi.address].filter(Boolean).join(" · ");
+    const sub = [catName(cat), poi.address].filter(Boolean).join(" · ");
     return `
       <button type="button" class="poi-list-item" data-action="${action}" data-id="${escapeHtml(poi.id)}">
         <span class="cat-dot" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.icon)}</span>
@@ -487,15 +496,16 @@
     if (!list) return;
     const all = sortedPois();
     const visible = all.filter(isPoiVisible);
-    $("#list-count").textContent = `${visible.length} ${visible.length === 1 ? "Ort" : "Orte"}${all.length !== visible.length ? ` von ${all.length}` : ""}`;
+    $("#list-count").textContent = (visible.length === 1 ? t("list.count1") : t("list.countN", { n: visible.length })) +
+      (all.length !== visible.length ? ` ${t("list.of", { n: all.length })}` : "");
     if (state.loaded) $("#empty-hint").hidden = all.length > 0 || state.picking;
     list.innerHTML = visible.length
       ? visible.map((p) => `<li>${poiItemHtml(p, "focus-poi")}</li>`).join("")
-      : `<li class="empty">${all.length ? "Keine Orte in den gewählten Kategorien." : "Noch keine Orte angelegt. Mit „Neuer POI“ legst du den ersten an."}</li>`;
+      : `<li class="empty">${all.length ? t("list.emptyFiltered") : t("list.empty")}</li>`;
     const hidden = all.length - visible.length;
     const note = $("#list-hidden-note");
     note.hidden = hidden === 0;
-    note.textContent = `${hidden} ${hidden === 1 ? "Ort ist" : "Orte sind"} durch den Filter ausgeblendet.`;
+    note.textContent = hidden === 1 ? t("list.hidden1") : t("list.hiddenN", { n: hidden });
   }
 
   $("#btn-list").addEventListener("click", () => setPanel("list"));
@@ -522,14 +532,14 @@
       ...addresses.map((a) => ({ kind: "address", data: a }))
     ];
     search.selected = -1;
-    let html = `<div class="search-group-title">${icon("sparkle")} Meine Orte</div>`;
+    let html = `<div class="search-group-title">${icon("sparkle")} ${t("search.mine")}</div>`;
     html += pois.length
       ? pois.map((p, i) => poiItemHtml(p, "search-select").replace('class="poi-list-item"', `class="search-item" data-index="${i}"`)).join("")
-      : `<div class="search-empty">Keine passenden Orte.</div>`;
-    html += `<div class="search-group-title">${icon("pin")} Adressen</div>`;
-    if (addressState === "loading") html += `<div class="search-empty">${spinner("Suche läuft …")}</div>`;
-    else if (addressState === "error") html += `<div class="search-empty">Adresssuche gerade nicht verfügbar.</div>`;
-    else if (!addresses.length) html += `<div class="search-empty">Keine Adressen in ${escapeHtml(city.name)} gefunden.</div>`;
+      : `<div class="search-empty">${t("search.noPois")}</div>`;
+    html += `<div class="search-group-title">${icon("pin")} ${t("search.addresses")}</div>`;
+    if (addressState === "loading") html += `<div class="search-empty">${spinner(t("search.loading"))}</div>`;
+    else if (addressState === "error") html += `<div class="search-empty">${t("search.error")}</div>`;
+    else if (!addresses.length) html += `<div class="search-empty">${escapeHtml(t("search.noAddr", { city: city.name }))}</div>`;
     else {
       html += addresses.map((a, j) => `
         <button type="button" class="search-item" data-action="search-select" data-index="${pois.length + j}">
@@ -569,11 +579,11 @@
   function addressPopupHtml(a) {
     return `
       <div class="poi-popup">
-        <span class="cat-badge" style="--c:#4b5563">${icon("pin")} Adresse</span>
+        <span class="cat-badge" style="--c:#4b5563">${icon("pin")} ${t("popup.address")}</span>
         <h3>${escapeHtml(a.name)}</h3>
         <div class="meta">${icon("pin")}<span>${escapeHtml(a.address)}</span></div>
         <div class="actions">
-          <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="search">${icon("nav")} Route hierher</button>
+          <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="search">${icon("nav")} ${t("popup.routeHere")}</button>
         </div>
       </div>`;
   }
@@ -658,7 +668,7 @@
 
   // ---------- Formatierung ----------
   function formatDistance(m) {
-    return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`;
+    return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString(locale, { maximumFractionDigits: 1 })} km`;
   }
 
   function formatDuration(s) {
@@ -669,7 +679,7 @@
     return rest ? `${h} h ${rest} min` : `${h} h`;
   }
 
-  const MODE_LABELS = { foot: "Zu Fuß", bike: "Fahrrad", car: "Auto" };
+  const MODE_LABELS = { foot: t("mode.foot"), bike: t("mode.bike"), car: t("mode.car") };
 
   async function fetchRoute(mode, latlngs) {
     const points = latlngs.map((p) => `${p.lat},${p.lng}`).join(";");
@@ -689,18 +699,18 @@
   function getPosition() {
     return new Promise((resolve, reject) => {
       if (!("geolocation" in navigator)) {
-        reject(new Error("Dein Browser unterstützt keine Standortbestimmung."));
+        reject(new Error(t("geo.unsupported")));
         return;
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => resolve(L.latLng(pos.coords.latitude, pos.coords.longitude)),
         (err) => {
           const messages = {
-            1: "Du hast den Zugriff auf deinen Standort nicht erlaubt. Ohne Standort kann keine Route berechnet werden. Du kannst die Freigabe in den Einstellungen deines Browsers (bzw. unter macOS in den Ortungsdiensten) ändern und es dann erneut versuchen.",
-            2: "Dein Standort konnte gerade nicht bestimmt werden. Bitte versuche es gleich noch einmal.",
-            3: "Die Standortbestimmung hat zu lange gedauert. Bitte versuche es noch einmal."
+            1: t("geo.denied"),
+            2: t("geo.unavailable"),
+            3: t("geo.timeout")
           };
-          reject(new Error(messages[err.code] || "Dein Standort konnte nicht bestimmt werden."));
+          reject(new Error(messages[err.code] || t("geo.fail")));
         },
         { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
       );
@@ -725,11 +735,11 @@
   async function calculateRoute({ fit = true } = {}) {
     const requestId = ++route.request;
     updateModeButtons($("#route-panel"), route.mode);
-    setRouteInfo(spinner(route.origin ? "Route wird berechnet …" : "Standort wird bestimmt …"));
+    setRouteInfo(spinner(route.origin ? t("route.calculating") : t("route.locating")));
     try {
       if (!route.origin) route.origin = await getPosition();
       if (requestId !== route.request) return;
-      setRouteInfo(spinner("Route wird berechnet …"));
+      setRouteInfo(spinner(t("route.calculating")));
       const result = await fetchRoute(route.mode, [route.origin, route.dest]);
       if (requestId !== route.request) return;
 
@@ -737,18 +747,18 @@
       route.line = L.polyline(result.path, { color: "#1a73e8", weight: 6, opacity: 0.85 }).addTo(map);
       route.meMarker = L.marker(route.origin, {
         icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
-        title: "Dein Standort",
+        title: t("geo.you"),
         zIndexOffset: 1000
-      }).addTo(map).bindTooltip("Dein Standort");
+      }).addTo(map).bindTooltip(t("geo.you"));
       if (fit) fitToBounds(route.line.getBounds());
 
       const far = map.distance(route.origin, L.latLng(city.center)) > 50000;
       setRouteInfo(`
         <div class="route-stats">
-          <div><strong>${formatDistance(result.distance)}</strong><span>Entfernung</span></div>
-          <div><strong>${formatDuration(result.duration)}</strong><span>geschätzte Dauer (${MODE_LABELS[route.mode]})</span></div>
+          <div><strong>${formatDistance(result.distance)}</strong><span>${t("route.distance")}</span></div>
+          <div><strong>${formatDuration(result.duration)}</strong><span>${t("route.duration", { mode: MODE_LABELS[route.mode] })}</span></div>
         </div>
-        ${far ? `<p class="note">Hinweis: Du bist gerade weit von ${escapeHtml(city.name)} entfernt, deshalb ist die Route sehr lang.</p>` : ""}`);
+        ${far ? `<p class="note">${escapeHtml(t("route.far", { city: city.name }))}</p>` : ""}`);
     } catch (err) {
       if (requestId !== route.request) return;
       setRouteInfo(`<p class="error">${escapeHtml(err.message)}</p>`);
@@ -763,7 +773,7 @@
     route.dest = dest;
     route.origin = null; // Standort bei jeder neuen Route neu bestimmen
     clearRouteLayers();
-    $("#route-title").textContent = `Route nach ${dest.name}`;
+    $("#route-title").textContent = t("route.title", { name: dest.name });
     setPanel("route", true);
     calculateRoute();
   }
@@ -800,13 +810,13 @@
     try {
       const list = await api("GET", `${API}/tours`);
       tours.clear();
-      list.forEach((t) => tours.set(t.id, t));
+      list.forEach((tr) => tours.set(tr.id, tr));
       if (tourView.id && !tours.has(tourView.id)) hideTour();
       if (!$("#tours-panel").hidden && !tourEditor.active) {
         tourView.id ? showTour(tourView.id, { fit: false }) : renderTourList();
       }
     } catch (err) {
-      toast("Touren konnten nicht geladen werden.", "error");
+      toast(t("toast.toursFail"), "error");
     }
   }
 
@@ -842,26 +852,26 @@
 
   // --- Übersicht aller Touren ---
   function renderTourList() {
-    $("#tours-title").textContent = "Touren";
-    $("#tours-sub").textContent = `Rundgänge durch ${city.name}`;
-    const list = [...tours.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
+    $("#tours-title").textContent = t("tours.title");
+    $("#tours-sub").textContent = t("tours.sub", { city: city.name });
+    const list = [...tours.values()].sort((a, b) => a.name.localeCompare(b.name, LANG_CODE));
     $("#tours-body").innerHTML = `
       <div class="tours-toolbar">
-        <button type="button" class="btn btn-primary" data-action="tour-new">${icon("plus")} Neue Tour</button>
+        <button type="button" class="btn btn-primary" data-action="tour-new">${icon("plus")} ${t("tour.new")}</button>
       </div>
       <ul class="tour-list">
-        ${list.length ? list.map((t) => `
+        ${list.length ? list.map((tr) => `
           <li class="tour-item">
-            <button type="button" class="tour-open" data-action="tour-show" data-id="${escapeHtml(t.id)}">
-              <span class="tour-icon" aria-hidden="true">${MODE_ICONS[t.mode] || "🚶"}</span>
+            <button type="button" class="tour-open" data-action="tour-show" data-id="${escapeHtml(tr.id)}">
+              <span class="tour-icon" aria-hidden="true">${MODE_ICONS[tr.mode] || "🚶"}</span>
               <span class="item-text">
-                <span class="item-title">${escapeHtml(t.name)}</span>
-                <span class="item-sub">${tourStops(t).length} Orte · ${MODE_LABELS[t.mode] || ""}</span>
+                <span class="item-title">${escapeHtml(tr.name)}</span>
+                <span class="item-sub">${stopsLabel(tourStops(tr).length)} · ${MODE_LABELS[tr.mode] || ""}</span>
               </span>
             </button>
-            <button type="button" class="stop-btn" data-action="tour-edit" data-id="${escapeHtml(t.id)}" title="Bearbeiten" aria-label="Tour bearbeiten">${icon("pencil")}</button>
-            <button type="button" class="stop-btn danger" data-action="tour-delete" data-id="${escapeHtml(t.id)}" title="Löschen" aria-label="Tour löschen">${icon("trash")}</button>
-          </li>`).join("") : `<li class="empty">Noch keine Touren. Eine Tour verbindet mehrere Orte zu einem Rundgang – leg mit „Neue Tour“ die erste an.</li>`}
+            <button type="button" class="stop-btn" data-action="tour-edit" data-id="${escapeHtml(tr.id)}" title="${t("tour.edit")}" aria-label="${t("tour.edit")}">${icon("pencil")}</button>
+            <button type="button" class="stop-btn danger" data-action="tour-delete" data-id="${escapeHtml(tr.id)}" title="${t("tour.delete")}" aria-label="${t("tour.delete")}">${icon("trash")}</button>
+          </li>`).join("") : `<li class="empty">${t("tour.empty")}</li>`}
       </ul>`;
   }
 
@@ -878,29 +888,29 @@
     const stops = tourStops(tour);
     const legs = tourView.result?.legs || [];
     $("#tours-title").textContent = tour.name;
-    $("#tours-sub").textContent = `Tour · ${stops.length} Stationen`;
+    $("#tours-sub").textContent = t("tour.sub", { n: stops.length });
     let stats = "";
     if (stops.length < 2) {
-      stats = `<p class="tour-warning">Diese Tour hat nur noch ${stops.length} Ort${stops.length === 1 ? "" : "e"}, weil Orte gelöscht wurden. Bearbeite sie, um neue Orte hinzuzufügen.</p>`;
+      stats = `<p class="tour-warning">${escapeHtml(t("tour.tooFew", { n: stops.length }))}</p>`;
     } else if (info === "loading") {
-      stats = spinner("Route wird berechnet …");
+      stats = spinner(t("route.calculating"));
     } else if (info === "error") {
-      stats = `<p class="tour-warning">Die Route konnte gerade nicht berechnet werden.</p>`;
+      stats = `<p class="tour-warning">${t("route.fail")}</p>`;
     } else if (tourView.result) {
       stats = `
         <div class="route-stats">
-          <div><strong>${formatDistance(tourView.result.distance)}</strong><span>Gesamtentfernung</span></div>
-          <div><strong>${formatDuration(tourView.result.duration)}</strong><span>geschätzte Dauer (${MODE_LABELS[tour.mode]})</span></div>
+          <div><strong>${formatDistance(tourView.result.distance)}</strong><span>${t("tour.total")}</span></div>
+          <div><strong>${formatDuration(tourView.result.duration)}</strong><span>${t("route.duration", { mode: MODE_LABELS[tour.mode] })}</span></div>
         </div>`;
     }
     $("#tours-body").innerHTML = `
       <div class="tour-section">
-        <span class="tour-mode-chip">${MODE_ICONS[tour.mode]} Empfohlen: ${MODE_LABELS[tour.mode]}</span>
+        <span class="tour-mode-chip">${MODE_ICONS[tour.mode]} ${t("tour.recommended", { mode: MODE_LABELS[tour.mode] })}</span>
         ${tour.description ? `<p class="tour-desc">${escapeHtml(tour.description)}</p>` : ""}
         ${stats}
       </div>
       <div class="tour-section">
-        <h3>Stationen</h3>
+        <h3>${t("tour.stations")}</h3>
         <ol class="stop-list">
           ${stops.map((p, i) => `
             <li>
@@ -911,9 +921,9 @@
         </ol>
       </div>
       <div class="tour-footer">
-        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-back" style="margin-right:auto">${icon("chevron-left")} Alle Touren</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">${icon("pencil")} Bearbeiten</button>
-        <button type="button" class="btn btn-danger btn-sm" data-action="tour-delete" data-id="${escapeHtml(tour.id)}" aria-label="Tour löschen">${icon("trash")}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-back" style="margin-right:auto">${icon("chevron-left")} ${t("tour.back")}</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">${icon("pencil")} ${t("common.edit")}</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="tour-delete" data-id="${escapeHtml(tour.id)}" aria-label="${t("tour.delete")}">${icon("trash")}</button>
       </div>`;
   }
 
@@ -955,14 +965,14 @@
   async function deleteTour(id) {
     const tour = tours.get(id);
     if (!tour) return;
-    const ok = await confirmDialog(`Tour „${tour.name}“ wirklich löschen?`);
+    const ok = await confirmDialog(t("confirm.deleteTour", { name: tour.name }));
     if (!ok) return;
     try {
       await api("DELETE", `${API}/tours/${id}`);
       tours.delete(id);
       if (tourView.id === id) hideTour();
       renderTourList();
-      toast("Tour gelöscht.");
+      toast(t("toast.tourDeleted"));
     } catch (err) {
       toast(err.message, "error");
     }
@@ -987,7 +997,7 @@
     $("#map").classList.add("tour-editing");
     setPanel("tours", true);
     renderTourEditor();
-    if (isMobile()) toast("Tippe auf Orte auf der Karte, um sie hinzuzufügen.");
+    if (isMobile()) toast(t("toast.tapToAdd"));
   }
 
   function endTourEditor() {
@@ -1013,28 +1023,28 @@
 
   function renderTourEditor(error) {
     const ids = tourEditor.poiIds;
-    $("#tours-title").textContent = tourEditor.id ? "Tour bearbeiten" : "Neue Tour";
-    $("#tours-sub").textContent = `${tourEditor.poiIds.length} Orte ausgewählt`;
+    $("#tours-title").textContent = tourEditor.id ? t("tour.edit") : t("tour.new");
+    $("#tours-sub").textContent = t("tour.selected", { n: tourEditor.poiIds.length });
     $("#tours-body").innerHTML = `
       <form id="tour-form" class="tour-section tour-editor" novalidate>
         <label class="field">
-          <span>Name *</span>
-          <input name="name" type="text" maxlength="120" required autocomplete="off" placeholder="z. B. Pintxo-Runde durch die Altstadt" value="${escapeHtml(tourEditor.name)}">
+          <span>${t("tour.name")} *</span>
+          <input name="name" type="text" maxlength="120" required autocomplete="off" placeholder="${t("tour.namePh")}" value="${escapeHtml(tourEditor.name)}">
         </label>
         <label class="field">
-          <span>Beschreibung</span>
-          <textarea name="description" rows="2" maxlength="1000" placeholder="Worum geht es bei dieser Tour?">${escapeHtml(tourEditor.description)}</textarea>
+          <span>${t("tour.description")}</span>
+          <textarea name="description" rows="2" maxlength="1000" placeholder="${t("tour.descriptionPh")}">${escapeHtml(tourEditor.description)}</textarea>
         </label>
         <div class="field">
-          <span>Empfohlene Fortbewegung</span>
-          <div class="mode-switch" role="group" aria-label="Fortbewegungsart">
+          <span>${t("tour.mode")}</span>
+          <div class="mode-switch" role="group" aria-label="${t("tour.mode")}">
             ${["foot", "bike", "car"].map((m) => `<button type="button" class="mode-btn ${tourEditor.mode === m ? "active" : ""}" data-action="tour-editor-mode" data-mode="${m}">${MODE_ICONS[m]} ${MODE_LABELS[m]}</button>`).join("")}
           </div>
         </div>
       </form>
       <div class="tour-section">
-        <h3>Orte (${ids.length})</h3>
-        <p class="tour-hint">${icon("pin")}<span>Klicke auf der Karte nacheinander auf die Orte, die zur Tour gehören. Die Reihenfolge kannst du hier ändern.</span></p>
+        <h3>${t("tour.places", { n: ids.length })}</h3>
+        <p class="tour-hint">${icon("pin")}<span>${t("tour.hint")}</span></p>
         <ol class="stop-list" style="margin-top:10px">
           ${ids.map((id, i) => {
             const poi = state.pois.get(id);
@@ -1042,18 +1052,18 @@
               <li>
                 <span class="stop-num">${i + 1}</span>
                 <span class="stop-name">${escapeHtml(poi ? poi.title : "?")}</span>
-                <button type="button" class="stop-btn" data-action="tour-stop-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">${icon("chevron-up")}</button>
-                <button type="button" class="stop-btn" data-action="tour-stop-down" data-index="${i}" ${i === ids.length - 1 ? "disabled" : ""} aria-label="Nach unten">${icon("chevron-down")}</button>
-                <button type="button" class="stop-btn danger" data-action="tour-stop-remove" data-index="${i}" aria-label="Entfernen">${icon("x")}</button>
+                <button type="button" class="stop-btn" data-action="tour-stop-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="${t("tour.up")}">${icon("chevron-up")}</button>
+                <button type="button" class="stop-btn" data-action="tour-stop-down" data-index="${i}" ${i === ids.length - 1 ? "disabled" : ""} aria-label="${t("tour.down")}">${icon("chevron-down")}</button>
+                <button type="button" class="stop-btn danger" data-action="tour-stop-remove" data-index="${i}" aria-label="${t("tour.remove")}">${icon("x")}</button>
               </li>`;
           }).join("")}
         </ol>
-        ${ids.length < 2 ? `<p class="muted" style="margin:8px 0 0;font-size:.88rem">Mindestens zwei Orte auswählen.</p>` : ""}
+        ${ids.length < 2 ? `<p class="muted" style="margin:8px 0 0;font-size:.88rem">${t("tour.minTwo")}</p>` : ""}
         ${error ? `<p class="form-error">${escapeHtml(error)}</p>` : ""}
       </div>
       <div class="tour-footer">
-        <button type="button" class="btn btn-ghost" data-action="tour-editor-cancel">Abbrechen</button>
-        <button type="button" class="btn btn-primary" data-action="tour-editor-save" ${ids.length < 2 ? "disabled" : ""}>Speichern</button>
+        <button type="button" class="btn btn-ghost" data-action="tour-editor-cancel">${t("common.cancel")}</button>
+        <button type="button" class="btn btn-primary" data-action="tour-editor-save" ${ids.length < 2 ? "disabled" : ""}>${t("common.save")}</button>
       </div>`;
     const form = $("#tour-form");
     form.elements.name.addEventListener("input", (e) => { tourEditor.name = e.target.value; });
@@ -1065,11 +1075,11 @@
   function addStopToEditor(poiId) {
     const ids = tourEditor.poiIds;
     if (ids[ids.length - 1] === poiId) {
-      toast("Dieser Ort ist schon der letzte der Tour.");
+      toast(t("toast.alreadyLast"));
       return;
     }
     if (ids.length >= 25) {
-      toast("Eine Tour kann höchstens 25 Orte haben.", "error");
+      toast(t("toast.max25"), "error");
       return;
     }
     ids.push(poiId);
@@ -1093,8 +1103,8 @@
       mode: tourEditor.mode,
       poiIds: tourEditor.poiIds
     };
-    if (!payload.name) return renderTourEditor("Bitte einen Namen für die Tour angeben.");
-    if (payload.poiIds.length < 2) return renderTourEditor("Eine Tour braucht mindestens zwei Orte.");
+    if (!payload.name) return renderTourEditor(t("tour.needName"));
+    if (payload.poiIds.length < 2) return renderTourEditor(t("tour.needTwo"));
     try {
       const saved = tourEditor.id
         ? await api("PUT", `${API}/tours/${tourEditor.id}`, payload)
@@ -1102,7 +1112,7 @@
       const isNew = !tourEditor.id;
       tours.set(saved.id, saved);
       endTourEditor();
-      toast(isNew ? "Tour angelegt." : "Tour gespeichert.");
+      toast(isNew ? t("toast.tourCreated") : t("toast.tourSaved"));
       showTour(saved.id);
     } catch (err) {
       renderTourEditor(err.message);
@@ -1139,9 +1149,9 @@
       locateMarker = L.marker(pos, {
         icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [24, 24], iconAnchor: [12, 12] }),
         zIndexOffset: 1000
-      }).addTo(map).bindTooltip("Du bist hier");
+      }).addTo(map).bindTooltip(t("geo.here"));
       map.flyTo(pos, Math.max(map.getZoom(), 16), { duration: 0.8 });
-      if (map.distance(pos, L.latLng(city.center)) > 50000) toast(`Du bist gerade nicht in ${city.name}.`);
+      if (map.distance(pos, L.latLng(city.center)) > 50000) toast(t("toast.notInCity", { city: city.name }));
     } catch (err) {
       toast(err.message, "error");
     } finally {

@@ -7,11 +7,13 @@ const categoriesRouter = require("./lib/categories");
 const routing = require("./lib/routing");
 const toursRouter = require("./lib/tours");
 const { CITIES, CITY_LIST } = require("./lib/cities");
+const i18n = require("./lib/i18n");
 
 const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.json({ limit: "100kb" }));
+app.use(i18n.middleware);
 
 store.data();
 app.use(express.static(path.join(__dirname, "public")));
@@ -27,7 +29,7 @@ app.use("/api/:city", (req, res, next) => {
   req.city = city;
   next();
 });
-const requireCity = (req, res, next) => (req.city ? next() : res.status(404).json({ error: "Unbekannte Stadt." }));
+const requireCity = (req, res, next) => (req.city ? next() : res.status(404).json({ error: req.t("err.city") }));
 app.use("/api/:city/pois", requireCity, poisRouter);
 app.use("/api/:city/tours", requireCity, toursRouter);
 app.use("/api/:city/geocode", requireCity, geocode.createRouter());
@@ -70,7 +72,7 @@ app.get("/", (req, res) => res.render("home", { cities: CITY_LIST }));
 app.get("/:city", (req, res, next) => {
   const city = CITIES[req.params.city.toLowerCase()];
   if (!city) return next();
-  res.render("index", { city, cities: CITY_LIST });
+  res.render("index", { city, cities: CITY_LIST, dict: i18n.DICT[req.lang], cityForms: i18n.CITY_FORMS[req.lang]?.[i18n.cityName(req.lang, city)] || {} });
 });
 
 app.listen(3000, "0.0.0.0", () => console.log("StadtApp läuft auf Port 3000"));

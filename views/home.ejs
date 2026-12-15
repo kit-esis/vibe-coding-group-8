@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="<%= lang %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#17191c">
-  <title>StadtApp – Entdecke deine Stadt neu</title>
+  <title><%= t("home.title") %></title>
   <meta name="description" content="Orte, Geschichten und Touren in Bilbao, Karlsruhe und Heidelberg entdecken und teilen.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
   <link rel="stylesheet" href="/vendor/inter/index.css">
@@ -59,6 +59,28 @@
     }
     .to-fragen:hover { border-color: #c9cdd3; }
     html { scroll-behavior: smooth; }
+    .topbar { position: absolute; top: 16px; right: 20px; z-index: 10; }
+    .lang-switch { position: relative; }
+    .lang-switch > summary {
+      list-style: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+      height: 38px; padding: 0 12px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+      font: inherit; color: var(--text);
+    }
+    .lang-switch > summary::-webkit-details-marker { display: none; }
+    .lang-switch .i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .lang-code { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.3px; }
+    .lang-menu {
+      position: absolute; top: calc(100% + 8px); right: 0; width: 190px; padding: 6px;
+      background: #fff; border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 12px 32px -12px rgba(16, 24, 40, 0.35);
+    }
+    .lang-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--text); text-decoration: none; font-weight: 550; }
+    .lang-item:hover { background: #f3f4f6; }
+    .lang-item.current { background: #f1f2f4; }
+    .lang-short { display: grid; place-items: center; width: 30px; height: 24px; border-radius: 6px; background: #e9ebee; font-size: 0.72rem; font-weight: 750; }
+    .lang-check { margin-left: auto; font-weight: 700; }
+    .fragen-head p.fragen-note { margin-top: 12px; font-size: 0.85rem; opacity: 0.7; }
     .cities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .city {
       position: relative;
@@ -215,12 +237,13 @@
   </style>
 </head>
 <body>
+  <div class="topbar"><%- include("partials/lang-switch") %></div>
   <div class="wrap">
     <header>
       <div class="logo"><span>🗺️</span> StadtApp</div>
-      <h1>Entdecke deine Stadt <em>neu.</em></h1>
-      <p class="lead">Besondere Orte, ihre Geschichten und die Menschen dahinter – finde sie, teile deine eigenen und mach dich auf eine Tour.</p>
-      <a class="to-fragen" href="#fragen">Schon ausprobiert? Zu den Fragen ↓</a>
+      <h1><%= t("home.h1a") %> <em><%= t("home.h1b") %></em></h1>
+      <p class="lead"><%= t("home.lead") %></p>
+      <a class="to-fragen" href="#fragen"><%= t("home.toFragen") %></a>
     </header>
 
     <main class="cities">
@@ -228,19 +251,19 @@
         <a class="city" href="/<%= c.id %>" style="--c: <%= c.accent %>; --cd: <%= c.accentDark %>">
           <div class="city-cover-wrap">
             <div class="city-cover">
-              <img src="<%= c.photo.url %>" alt="<%= c.name %>" loading="lazy" referrerpolicy="no-referrer">
-              <span class="city-country"><%= c.country %></span>
-              <span class="credit">Foto: <%= c.photo.author %> · <%= c.photo.license %></span>
+              <img src="<%= c.photo.url %>" alt="<%= cityName(c) %>" loading="lazy" referrerpolicy="no-referrer">
+              <span class="city-country"><%= t("city." + c.id + ".country") %></span>
+              <span class="credit"><%= t("home.photo") %>: <%= c.photo.author %> · <%= c.photo.license %></span>
             </div>
             <span class="city-emoji" aria-hidden="true"><%= c.icon %></span>
           </div>
           <div class="city-body">
-            <h2><%= c.name %></h2>
-            <p><%= c.tagline %></p>
+            <h2><%= cityName(c) %></h2>
+            <p><%= t("city." + c.id + ".tagline") %></p>
             <div class="chips">
               <% c.highlights.forEach(function (h) { %><span class="chip"><%= h %></span><% }) %>
             </div>
-            <span class="go">Karte öffnen
+            <span class="go"><%= t("home.open") %>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
             </span>
           </div>
@@ -248,57 +271,58 @@
       <% }) %>
     </main>
 
-    <section class="features" aria-label="Was du mit der StadtApp machen kannst">
-      <div class="feature"><span>🔎</span><div><b>Entdecken</b>Orte nach Kategorien filtern, suchen und in der Liste stöbern.</div></div>
-      <div class="feature"><span>📍</span><div><b>Teilen</b>Eigene Lieblingsorte mit ihrer Geschichte auf die Karte setzen.</div></div>
-      <div class="feature"><span>🧭</span><div><b>Losziehen</b>Route zum Ziel oder eine ganze Tour – zu Fuß, mit dem Rad oder Auto.</div></div>
+    <section class="features" aria-label="StadtApp">
+      <div class="feature"><span>🔎</span><div><b><%= t("home.f1t") %></b><%= t("home.f1") %></div></div>
+      <div class="feature"><span>📍</span><div><b><%= t("home.f2t") %></b><%= t("home.f2") %></div></div>
+      <div class="feature"><span>🧭</span><div><b><%= t("home.f3t") %></b><%= t("home.f3") %></div></div>
     </section>
 
     <section class="fragen" id="fragen" aria-labelledby="fragen-title">
       <div class="fragen-head">
-        <span class="eyebrow">Fragen · Deine Meinung zählt</span>
-        <h2 id="fragen-title">Wie erlebst du die StadtApp?</h2>
-        <p>Nachdem du die StadtApp ausprobiert hast, beantworte bitte acht kurze Aussagen. Bewerte jede auf einer Skala von 1 bis 7 und erzähl uns, warum.</p>
-        <div class="scale" aria-label="Skala von 1 bis 7">
-          <span>Stimme überhaupt nicht zu</span><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><span>Stimme voll und ganz zu</span>
+        <span class="eyebrow"><%= t("home.fragenEyebrow") %></span>
+        <h2 id="fragen-title"><%= t("home.fragenTitle") %></h2>
+        <p><%= t("home.fragenLead") %></p>
+        <% if (lang !== "de") { %><p class="fragen-note"><%= t("home.fragenNote") %></p><% } %>
+        <div class="scale" aria-label="1–7">
+          <span><%= t("home.scaleLow") %></span><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><span><%= t("home.scaleHigh") %></span>
         </div>
       </div>
       <div class="fragen-grid">
         <div class="construct">
-          <h3><span>01</span> Nützlichkeit</h3>
-          <p>Hilft dir die App, dich mit deiner Stadt verbunden zu fühlen?</p>
+          <h3><span>01</span> <%= t("home.c1") %></h3>
+          <p><%= t("home.c1q") %></p>
           <ol>
-            <li>„Die StadtApp hilft mir, mich meiner Stadt verbunden zu fühlen.“</li>
-            <li>„Mit der StadtApp fühle ich mich meiner Stadt stärker verbunden.“</li>
-            <li>„Mit der StadtApp entdecke ich, was mich mit meiner Stadt verbindet.“</li>
-            <li>„Ich finde die StadtApp nützlich, um mich meiner Stadt verbunden zu fühlen.“</li>
+            <li><q><%= t("home.q1") %></q></li>
+            <li><q><%= t("home.q2") %></q></li>
+            <li><q><%= t("home.q3") %></q></li>
+            <li><q><%= t("home.q4") %></q></li>
           </ol>
         </div>
         <div class="construct">
-          <h3><span>02</span> Bedienbarkeit</h3>
-          <p>Lässt sich die App einfach und ohne Mühe nutzen?</p>
+          <h3><span>02</span> <%= t("home.c2") %></h3>
+          <p><%= t("home.c2q") %></p>
           <ol>
-            <li>„Meine Interaktion mit der StadtApp ist klar und verständlich.“</li>
-            <li>„Die Nutzung der StadtApp erfordert keine große geistige Anstrengung.“</li>
-            <li>„Es fällt mir leicht, mit der StadtApp Orte und Touren zu entdecken und anzulegen.“</li>
-            <li>„Ich finde die StadtApp leicht zu bedienen.“</li>
+            <li><q><%= t("home.q5") %></q></li>
+            <li><q><%= t("home.q6") %></q></li>
+            <li><q><%= t("home.q7") %></q></li>
+            <li><q><%= t("home.q8") %></q></li>
           </ol>
         </div>
       </div>
       <div class="fragen-cta">
-        <p>Zur Befragung für die Stadt, die du getestet hast:</p>
+        <p><%= t("home.fragenCta") %></p>
         <div class="fragen-links">
           <% cities.forEach(function (c) { %>
-            <a href="/feedback?city=<%= c.id %>" style="--c: <%= c.accent %>"><%= c.icon %> <%= c.name %></a>
+            <a href="/feedback?city=<%= c.id %>" style="--c: <%= c.accent %>"><%= c.icon %> <%= cityName(c) %></a>
           <% }) %>
         </div>
       </div>
     </section>
 
     <footer>
-      StadtApp · WI 1 Assignment 2 · Kartendaten © OpenStreetMap-Mitwirkende<br>
-      Fotos von Wikimedia Commons:
-      <% cities.forEach(function (c, i) { %><a href="<%= c.photo.source %>" target="_blank" rel="noopener"><%= c.name %> – <%= c.photo.author %> (<%= c.photo.license %>)</a><%= i < cities.length - 1 ? " · " : "" %><% }) %>
+      StadtApp · WI 1 Assignment 2 · <%= t("home.footer") %><br>
+      <%= t("home.photos") %>:
+      <% cities.forEach(function (c, i) { %><a href="<%= c.photo.source %>" target="_blank" rel="noopener"><%= cityName(c) %> – <%= c.photo.author %> (<%= c.photo.license %>)</a><%= i < cities.length - 1 ? " · " : "" %><% }) %>
     </footer>
   </div>
 </body>
