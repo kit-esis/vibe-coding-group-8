@@ -363,6 +363,26 @@
   </div>
   <script>
     (function () {
+      // Kleines Easter Egg: Logo fünfmal anklicken, um den Admin-Hinweis zu entdecken.
+      var logo = document.querySelector(".logo");
+      var logoClicks = 0;
+      var logoClickTimer;
+      if (logo) {
+        logo.addEventListener("click", function () {
+          logoClicks += 1;
+          clearTimeout(logoClickTimer);
+          logoClickTimer = setTimeout(function () { logoClicks = 0; }, 1800);
+          if (logoClicks >= 5) {
+            logoClicks = 0;
+            var hint = document.createElement("a");
+            hint.href = "/admin";
+            hint.textContent = "Psst … Adminbereich entdeckt →";
+            hint.setAttribute("role", "status");
+            hint.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:1000;padding:12px 16px;border-radius:14px;background:#17191c;color:#fff;text-decoration:none;box-shadow:0 8px 28px rgba(0,0,0,.22);font-weight:650";
+            document.body.appendChild(hint);
+          }
+        });
+      }
       // Bilder aus dem Cache sind schon geladen, bevor onload greift
       document.querySelectorAll(".city-cover img").forEach(function (img) { if (img.complete && img.naturalWidth) img.classList.add("loaded"); });
       var items = document.querySelectorAll(".reveal");
