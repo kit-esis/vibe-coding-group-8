@@ -1473,3 +1473,18 @@ body.map-page { position: relative; background: #e8eaed; }
   .btn-fun { height: 36px; width: 36px; }
   .discover-toggle { width: 36px; height: 36px; }
 }
+@media (max-width: 400px) {
+  .map-page .navbar { column-gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .map-page .brand { gap: 8px; padding-right: 4px; }
+  .map-page .brand-logo { width: 34px; height: 34px; flex-basis: 34px; font-size: 18px; }
+  .map-page .brand-name { font-size: 1rem; }
+  .map-page .brand-chevron { width: 14px; height: 14px; }
+  .map-page .nav-actions { gap: 2px; }
+  .map-page .nav-actions .btn-ghost { width: 36px; height: 36px; }
+  .map-page .nav-actions #btn-new-poi { width: 38px; height: 38px; }
+}
+@media (max-width: 340px) {
+  .map-page .brand-chevron { display: none; }
+  .map-page .brand-name { font-size: 0.92rem; }
+  .map-page .nav-actions .btn-ghost { width: 34px; }
+}
