@@ -51,7 +51,7 @@
       <div id="search-results" class="search-results" hidden></div>
     </div>
 
-    <nav class="nav-actions" aria-label="StadtApp">
+    <nav class="nav-actions" aria-label="StadtApp">\n      <button type="button" id="btn-theme" class="btn btn-ghost" aria-pressed="false" title="Dark Mode aktivieren"><svg class="i"><use href="#i-moon"/></svg><span class="btn-label">Dark Mode</span></button>
       <%- include("partials/lang-switch") %>
       <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="<%= t('nav.listTitle') %>">
         <svg class="i"><use href="#i-list"/></svg><span class="btn-label"><%= t('nav.list') %></span>
