@@ -91,6 +91,9 @@
         ${address}
         ${author}
         <div class="actions">
+          <button type="button" class="btn btn-sm btn-route" data-action="route-to" data-kind="poi" data-id="${poi.id}">Route hierher</button>
+        </div>
+        <div class="actions">
           <button type="button" class="btn btn-ghost btn-sm" data-action="edit-poi" data-id="${poi.id}">Bearbeiten</button>
           <button type="button" class="btn btn-danger btn-sm" data-action="delete-poi" data-id="${poi.id}">Löschen</button>
         </div>
@@ -391,7 +394,8 @@
   const isMobile = () => window.matchMedia("(max-width: 720px)").matches;
   const panels = {
     list: { panel: "#list-panel", button: "#btn-list" },
-    filter: { panel: "#filter-panel", button: "#btn-filter" }
+    filter: { panel: "#filter-panel", button: "#btn-filter" },
+    route: { panel: "#route-panel" }
   };
 
   function setPanel(name, open) {
@@ -533,6 +537,9 @@
       <div class="poi-popup">
         <h3>${escapeHtml(a.name)}</h3>
         <div class="meta">📍 ${escapeHtml(a.address)}</div>
+        <div class="actions">
+          <button type="button" class="btn btn-sm btn-route" data-action="route-to" data-kind="search">Route hierher</button>
+        </div>
       </div>`;
   }
 
@@ -576,7 +583,7 @@
 
   searchInput.addEventListener("input", () => {
     clearTimeout(search.timer);
-    search.timer = setTimeout(runSearch, 300);
+    search.timer = setTimeout(runSearch, 450);
   });
   searchInput.addEventListener("focus", () => { if (searchInput.value.trim().length >= 2) runSearch(); });
   searchInput.addEventListener("keydown", (e) => {
@@ -592,6 +599,139 @@
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".search-wrap")) hideSearchResults();
   });
+
+  // ---------- Formatierung ----------
+  function formatDistance(m) {
+    return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`;
+  }
+
+  function formatDuration(s) {
+    const min = Math.max(1, Math.round(s / 60));
+    if (min < 60) return `${min} min`;
+    const h = Math.floor(min / 60);
+    const rest = min % 60;
+    return rest ? `${h} h ${rest} min` : `${h} h`;
+  }
+
+  const MODE_LABELS = { foot: "Zu Fuß", bike: "Fahrrad", car: "Auto" };
+
+  async function fetchRoute(mode, latlngs) {
+    const points = latlngs.map((p) => `${p.lat},${p.lng}`).join(";");
+    return api("GET", `/api/route?mode=${mode}&points=${encodeURIComponent(points)}`);
+  }
+
+  // ---------- Routenplanung ----------
+  const route = {
+    dest: null,
+    mode: localStorage.getItem("stadtapp.routeMode") || "foot",
+    origin: null,
+    line: null,
+    meMarker: null,
+    request: 0
+  };
+
+  function getPosition() {
+    return new Promise((resolve, reject) => {
+      if (!("geolocation" in navigator)) {
+        reject(new Error("Dein Browser unterstützt keine Standortbestimmung."));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve(L.latLng(pos.coords.latitude, pos.coords.longitude)),
+        (err) => {
+          const messages = {
+            1: "Du hast den Zugriff auf deinen Standort nicht erlaubt. Ohne Standort kann keine Route berechnet werden. Du kannst die Freigabe in den Einstellungen deines Browsers (bzw. unter macOS in den Ortungsdiensten) ändern und es dann erneut versuchen.",
+            2: "Dein Standort konnte gerade nicht bestimmt werden. Bitte versuche es gleich noch einmal.",
+            3: "Die Standortbestimmung hat zu lange gedauert. Bitte versuche es noch einmal."
+          };
+          reject(new Error(messages[err.code] || "Dein Standort konnte nicht bestimmt werden."));
+        },
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }
+      );
+    });
+  }
+
+  function setRouteInfo(html) {
+    $("#route-info").innerHTML = html;
+  }
+
+  function updateModeButtons(container, mode) {
+    container.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+  }
+
+  function clearRouteLayers() {
+    if (route.line) map.removeLayer(route.line);
+    if (route.meMarker) map.removeLayer(route.meMarker);
+    route.line = null;
+    route.meMarker = null;
+  }
+
+  async function calculateRoute({ fit = true } = {}) {
+    const requestId = ++route.request;
+    updateModeButtons($("#route-panel"), route.mode);
+    setRouteInfo(`<span class="muted">${route.origin ? "Route wird berechnet …" : "Standort wird bestimmt …"}</span>`);
+    try {
+      if (!route.origin) route.origin = await getPosition();
+      if (requestId !== route.request) return;
+      setRouteInfo(`<span class="muted">Route wird berechnet …</span>`);
+      const result = await fetchRoute(route.mode, [route.origin, route.dest]);
+      if (requestId !== route.request) return;
+
+      clearRouteLayers();
+      route.line = L.polyline(result.path, { color: "#1a73e8", weight: 6, opacity: 0.85 }).addTo(map);
+      route.meMarker = L.marker(route.origin, {
+        icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+        title: "Dein Standort",
+        zIndexOffset: 1000
+      }).addTo(map).bindTooltip("Dein Standort");
+      if (fit) map.fitBounds(route.line.getBounds(), { padding: [40, 40] });
+
+      const far = map.distance(route.origin, L.latLng(city.center)) > 50000;
+      setRouteInfo(`
+        <div class="route-stats">
+          <div><strong>${formatDistance(result.distance)}</strong><span>Entfernung</span></div>
+          <div><strong>${formatDuration(result.duration)}</strong><span>geschätzte Dauer (${MODE_LABELS[route.mode]})</span></div>
+        </div>
+        ${far ? `<p class="note">Hinweis: Du bist gerade weit von ${escapeHtml(city.name)} entfernt, deshalb ist die Route sehr lang.</p>` : ""}`);
+    } catch (err) {
+      if (requestId !== route.request) return;
+      setRouteInfo(`<p class="error">${escapeHtml(err.message)}</p>`);
+    }
+  }
+
+  function startRoute(dest) {
+    map.closePopup();
+    hideTour?.();
+    route.dest = dest;
+    $("#route-title").textContent = `Route nach ${dest.name}`;
+    setPanel("route", true);
+    calculateRoute();
+  }
+
+  function hideRoute() {
+    route.request++;
+    clearRouteLayers();
+    route.dest = null;
+    setPanel("route", false);
+    if (search.marker) {
+      search.marker.keep = false;
+      clearSearchMarker();
+    }
+  }
+
+  function routeFromPopup(target) {
+    if (target.dataset.kind === "poi") {
+      const poi = state.pois.get(target.dataset.id);
+      if (poi) startRoute({ lat: poi.lat, lng: poi.lng, name: poi.title });
+    } else if (search.marker) {
+      const a = search.marker.searchResult;
+      search.marker.keep = true;
+      startRoute({ lat: a.lat, lng: a.lng, name: a.name });
+    }
+  }
+
+  // Platzhalter, wird von den Touren überschrieben
+  let hideTour = null;
 
   // ---------- Klicks (Popups, Modals, Hinweise) ----------
   document.addEventListener("click", (e) => {
@@ -610,6 +750,16 @@
       stopPicking();
     } else if (action === "close-filter") {
       setPanel("filter", false);
+    } else if (action === "route-to") {
+      routeFromPopup(target);
+    } else if (action === "route-mode") {
+      if (target.closest("#route-panel")) {
+        route.mode = target.dataset.mode;
+        localStorage.setItem("stadtapp.routeMode", route.mode);
+        calculateRoute({ fit: false });
+      }
+    } else if (action === "close-route") {
+      hideRoute();
     } else if (action === "close-list") {
       setPanel("list", false);
     } else if (action === "focus-poi") {

@@ -401,6 +401,37 @@ body {
 
 .search-pin { background: none; border: none; font-size: 30px; line-height: 1; text-align: center; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 
+/* ---------- Routenplanung ---------- */
+.route-panel { left: 12px; bottom: 28px; width: 330px; }
+.route-body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.mode-switch { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mode-btn {
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text);
+}
+.mode-btn:hover { background: var(--surface); }
+.mode-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.route-info { font-size: 0.95rem; min-height: 24px; }
+.route-stats { display: flex; gap: 18px; }
+.route-stats strong { display: block; font-size: 1.25rem; }
+.route-stats span { color: var(--muted); font-size: 0.8rem; }
+.route-info .error { color: var(--danger); line-height: 1.4; }
+.route-info .note { color: var(--muted); font-size: 0.85rem; margin-top: 8px; line-height: 1.35; }
+.route-hide { align-self: flex-start; }
+.poi-popup .actions .btn-route { background: var(--text); color: #fff; }
+.me-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: #1a73e8; border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgba(26,115,232,.35), 0 1px 4px rgba(0,0,0,.4);
+}
+
 /* ---------- Smartphone ---------- */
 @media (max-width: 720px) {
   .navbar { flex-wrap: wrap; flex-basis: auto; padding-top: 8px; padding-bottom: 8px; row-gap: 8px; }
@@ -408,6 +439,7 @@ body {
   .nav-actions .btn-ghost .btn-label { display: none; }
   .nav-actions .btn-ghost { width: 38px; padding: 0; justify-content: center; }
   .list-panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; height: 55%; }
+  .route-panel { left: 8px; right: 8px; bottom: 8px; width: auto; }
 }
 
 @media (max-width: 520px) {

@@ -61,6 +61,24 @@
       <ul id="filter-list" class="filter-list"></ul>
     </section>
 
+    <section id="route-panel" class="panel route-panel" hidden aria-label="Routenplanung">
+      <header class="panel-header">
+        <h2 id="route-title">Route</h2>
+        <div class="panel-header-actions">
+          <button type="button" class="icon-btn" data-action="close-route" aria-label="Route ausblenden">✕</button>
+        </div>
+      </header>
+      <div class="route-body">
+        <div class="mode-switch" role="group" aria-label="Fortbewegungsart">
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="foot">🚶 Zu Fuß</button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="bike">🚲 Fahrrad</button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="car">🚗 Auto</button>
+        </div>
+        <div id="route-info" class="route-info" aria-live="polite"></div>
+        <button type="button" class="btn btn-ghost route-hide" data-action="close-route">Route ausblenden</button>
+      </div>
+    </section>
+
     <div id="pick-hint" class="pick-hint" hidden>
       <span>Tippe auf die Karte, um die Stelle für den neuen POI zu wählen.</span>
       <button type="button" class="btn btn-ghost" data-action="cancel-pick">Abbrechen</button>
