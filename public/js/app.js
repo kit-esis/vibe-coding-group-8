@@ -77,7 +77,7 @@
     if (themeButton) {
       themeButton.setAttribute("aria-pressed", String(dark));
       themeButton.title = dark ? "Light Mode aktivieren" : "Dark Mode aktivieren";
-      themeButton.innerHTML = icon(dark ? "sun" : "moon") + '<span class="btn-label">' + (dark ? "Light Mode" : "Dark Mode") + "</span>";
+      themeButton.innerHTML = (dark ? "☀" : "☾") + '<span class="btn-label">' + (dark ? "Light Mode" : "Dark Mode") + "</span>";
     }
     localStorage.setItem("stadtapp.theme", dark ? "dark" : "light");
   }
