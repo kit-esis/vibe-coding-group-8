@@ -1,0 +1,56 @@
+{
+  "_hinweis": "Startdaten (Sehenswürdigkeiten + je eine Tour). Koordinaten und Adressen über Nominatim/OpenStreetMap ermittelt. Einspielen: node seed/einspielen.js https://group-8.wi2-lecture.win.kit.edu",
+  "bilbao": {
+    "pois": [
+      { "key": "guggenheim", "title": "Museo Guggenheim", "categoryId": "kultur", "lat": 43.268429, "lng": -2.934061, "address": "Lehendakari Leizaola kalea 2, 48009 Bilbao", "description": "Von Frank Gehry entworfen und 1997 eröffnet. Die Titanfassade und der riesige Blumenhund „Puppy“ von Jeff Koons vor dem Eingang sind Bilbaos Wahrzeichen." },
+      { "key": "zubizuri", "title": "Zubizuri", "categoryId": "sehenswuerdigkeit", "lat": 43.266321, "lng": -2.927805, "address": "Zubizuri, 48001 Bilbao", "description": "Geschwungene Fußgängerbrücke von Santiago Calatrava (1997) über die Ría. Zubizuri heißt auf Baskisch „weiße Brücke“." },
+      { "key": "arriaga", "title": "Teatro Arriaga", "categoryId": "kultur", "lat": 43.259471, "lng": -2.925012, "address": "Arriaga plaza 1, 48005 Bilbao", "description": "Neobarockes Theater von 1890 am Eingang zur Altstadt, benannt nach dem Komponisten Juan Crisóstomo de Arriaga, dem „spanischen Mozart“." },
+      { "key": "plazanueva", "title": "Plaza Nueva", "categoryId": "sehenswuerdigkeit", "lat": 43.259014, "lng": -2.922689, "address": "Plaza Barria, 48005 Bilbao", "description": "Neoklassischer Arkadenplatz im Casco Viejo aus dem 19. Jahrhundert. Unter den Arkaden reihen sich Pintxo-Bars, sonntags gibt es einen Flohmarkt." },
+      { "key": "catedral", "title": "Catedral de Santiago", "categoryId": "sehenswuerdigkeit", "lat": 43.257209, "lng": -2.923702, "address": "Alejandro de La Sota kantoia, 48005 Bilbao", "description": "Gotische Kathedrale mitten in den Siete Calles, der ältesten Ecke Bilbaos. Hier kommen Pilger auf dem Küsten-Jakobsweg vorbei." },
+      { "key": "ribera", "title": "Mercado de la Ribera", "categoryId": "sehenswuerdigkeit", "lat": 43.255551, "lng": -2.924343, "address": "Martzanako kaia, 48005 Bilbao", "description": "Markthalle direkt an der Ría und eine der größten überdachten Markthallen Europas. Im Erdgeschoss gibt es Pintxo-Stände." },
+      { "key": "begona", "title": "Basílica de Begoña", "categoryId": "sehenswuerdigkeit", "lat": 43.258765, "lng": -2.91374, "address": "Zumalacarregui etorbidea, 48006 Bilbao", "description": "Basilika der Schutzpatronin von Bizkaia auf dem Hügel über der Altstadt. Von unten führen Treppen und ein Aufzug hinauf." },
+      { "key": "artxanda", "title": "Funicular de Artxanda", "categoryId": "sehenswuerdigkeit", "lat": 43.269163, "lng": -2.925301, "address": "Lucía Yarza pasealekua, 48007 Bilbao", "description": "Standseilbahn, die seit 1915 auf den Berg Artxanda fährt. Oben hast du den besten Blick über ganz Bilbao." },
+      { "key": "bellasartes", "title": "Museo de Bellas Artes", "categoryId": "kultur", "lat": 43.265459, "lng": -2.938101, "address": "Museo plaza 2, 48009 Bilbao", "description": "Kunstmuseum am Rand des Parks Doña Casilda, mit Werken von El Greco, Goya und baskischen Künstler:innen." },
+      { "key": "casilda", "title": "Parque de Doña Casilda", "categoryId": "park", "lat": 43.265792, "lng": -2.941723, "address": "Iturrizar Doña Casilda parkea, 48071 Bilbao", "description": "Großer Stadtpark im Zentrum, benannt nach der Stifterin Casilda Iturrizar. Mit Teich, Brunnen und viel Schatten." },
+      { "key": "azkuna", "title": "Azkuna Zentroa", "categoryId": "kultur", "lat": 43.259695, "lng": -2.937119, "address": "Arriquibar plaza 4, 48010 Bilbao", "description": "Ehemaliges Weinlager (Alhóndiga), von Philippe Starck zum Kultur- und Freizeitzentrum umgebaut. Die Halle ruht auf 43 verschiedenen Säulen." },
+      { "key": "sanmames", "title": "San Mamés", "categoryId": "sport", "lat": 43.264204, "lng": -2.949391, "address": "Ventosa bidea, 48014 Bilbao", "description": "Stadion des Athletic Club, der traditionell nur mit Spielern aus dem Baskenland antritt. Spitzname: „die Kathedrale“." }
+    ],
+    "tours": [
+      { "name": "Klassiker an der Ría", "mode": "foot", "description": "Vom Guggenheim am Fluss entlang in die Altstadt: Brücken, Theater, Kathedrale und Pintxos auf der Plaza Nueva.", "stops": ["guggenheim", "zubizuri", "arriaga", "ribera", "catedral", "plazanueva"] }
+    ]
+  },
+  "karlsruhe": {
+    "pois": [
+      { "key": "schloss", "title": "Schloss Karlsruhe", "categoryId": "sehenswuerdigkeit", "lat": 49.013525, "lng": 8.404359, "address": "Schlossbezirk 1, 76131 Karlsruhe", "description": "1715 gegründet: Vom Schlossturm gehen die Straßen strahlenförmig aus, daher der Name „Fächerstadt“. Heute ist hier das Badische Landesmuseum." },
+      { "key": "schlossgarten", "title": "Schlossgarten", "categoryId": "park", "lat": 49.017572, "lng": 8.404892, "address": "Schlossbezirk, 76131 Karlsruhe", "description": "Der Park hinter dem Schloss, im Sommer voller Studierender. Mit Wiesen, Seen und der kleinen Schlossgartenbahn." },
+      { "key": "pyramide", "title": "Pyramide", "categoryId": "sehenswuerdigkeit", "lat": 49.009231, "lng": 8.403906, "address": "Marktplatz, 76133 Karlsruhe", "description": "Grabmal des Stadtgründers Markgraf Karl Wilhelm auf dem Marktplatz und das Wahrzeichen Karlsruhes." },
+      { "key": "stadtkirche", "title": "Evangelische Stadtkirche", "categoryId": "sehenswuerdigkeit", "lat": 49.008505, "lng": 8.404454, "address": "Karl-Friedrich-Straße 11, 76133 Karlsruhe", "description": "Klassizistische Kirche am Marktplatz, entworfen von Friedrich Weinbrenner, der das Stadtbild Karlsruhes prägte." },
+      { "key": "bverfg", "title": "Bundesverfassungsgericht", "categoryId": "sehenswuerdigkeit", "lat": 49.012702, "lng": 8.401331, "address": "Schlossbezirk 3, 76131 Karlsruhe", "description": "Sitz des höchsten deutschen Gerichts, direkt neben dem Schloss. Deshalb nennt sich Karlsruhe „Residenz des Rechts“." },
+      { "key": "botanisch", "title": "Botanischer Garten", "categoryId": "park", "lat": 49.013061, "lng": 8.39986, "address": "Hans-Thoma-Straße, 76133 Karlsruhe", "description": "Kleiner, ruhiger Garten neben dem Schloss mit historischen Gewächshäusern." },
+      { "key": "kit", "title": "KIT Campus Süd", "categoryId": "bildung", "lat": 49.0118, "lng": 8.4128, "address": "Engesserstraße, 76131 Karlsruhe", "description": "Das Karlsruher Institut für Technologie, 1825 gegründet und eine der ältesten technischen Hochschulen Deutschlands." },
+      { "key": "zkm", "title": "ZKM | Zentrum für Kunst und Medien", "categoryId": "kultur", "lat": 49.001285, "lng": 8.383601, "address": "Lorenzstraße 19, 76135 Karlsruhe", "description": "Museum für Medienkunst in einer ehemaligen Munitionsfabrik, eines der bekanntesten seiner Art weltweit." },
+      { "key": "zoo", "title": "Zoologischer Stadtgarten", "categoryId": "park", "lat": 48.998351, "lng": 8.401427, "address": "Ettlinger Straße 6, 76137 Karlsruhe", "description": "Zoo und Park direkt am Hauptbahnhof, mit Seen, Gondoletta-Booten und vielen Tieren." },
+      { "key": "turmberg", "title": "Turmberg", "categoryId": "sehenswuerdigkeit", "lat": 48.99682, "lng": 8.485349, "address": "Reichardtstraße, 76227 Karlsruhe", "description": "Karlsruhes Hausberg in Durlach mit Aussichtsturm. Hinauf fährt die Turmbergbahn, eine der ältesten Standseilbahnen Deutschlands." }
+    ],
+    "tours": [
+      { "name": "Fächerstadt-Runde", "mode": "foot", "description": "Vom Marktplatz zum Schloss und durch den Schlossgarten: die wichtigsten Orte im Zentrum in einer Stunde.", "stops": ["pyramide", "stadtkirche", "schloss", "bverfg", "botanisch", "schlossgarten"] }
+    ]
+  },
+  "heidelberg": {
+    "pois": [
+      { "key": "schloss", "title": "Heidelberger Schloss", "categoryId": "sehenswuerdigkeit", "lat": 49.410473, "lng": 8.715196, "address": "Schlosshof 1, 69117 Heidelberg", "description": "Die berühmte Schlossruine über der Altstadt. Im Keller liegt das Große Fass, eines der größten Weinfässer der Welt." },
+      { "key": "altebruecke", "title": "Alte Brücke", "categoryId": "sehenswuerdigkeit", "lat": 49.414179, "lng": 8.709559, "address": "Neckarstaden, 69117 Heidelberg", "description": "Steinbrücke über den Neckar von 1788 mit dem Brückentor und dem Brückenaffen, den man für Glück anfasst." },
+      { "key": "philosophenweg", "title": "Philosophenweg", "categoryId": "sehenswuerdigkeit", "lat": 49.420828, "lng": 8.71953, "address": "Philosophenweg, 69120 Heidelberg", "description": "Spazierweg am Hang gegenüber der Altstadt mit dem schönsten Blick auf Schloss, Altstadt und Neckar." },
+      { "key": "heiliggeist", "title": "Heiliggeistkirche", "categoryId": "sehenswuerdigkeit", "lat": 49.4121, "lng": 8.709658, "address": "Hauptstraße 189, 69117 Heidelberg", "description": "Gotische Hauptkirche am Marktplatz. Zwischen den Strebepfeilern stehen bis heute kleine Läden." },
+      { "key": "ritter", "title": "Haus zum Ritter", "categoryId": "sehenswuerdigkeit", "lat": 49.411627, "lng": 8.709277, "address": "Hauptstraße 178, 69117 Heidelberg", "description": "Renaissance-Bürgerhaus von 1592 und eines der wenigen Gebäude, die den Stadtbrand von 1693 überstanden haben." },
+      { "key": "altuni", "title": "Alte Universität", "categoryId": "bildung", "lat": 49.41131, "lng": 8.706201, "address": "Grabengasse 1, 69117 Heidelberg", "description": "Hauptgebäude der Universität Heidelberg, der ältesten Universität im heutigen Deutschland (gegründet 1386)." },
+      { "key": "karzer", "title": "Studentenkarzer", "categoryId": "kultur", "lat": 49.411279, "lng": 8.706394, "address": "Augustinergasse 2, 69117 Heidelberg", "description": "Das frühere Gefängnis der Universität, bis 1914 genutzt. Die Wände sind voller Zeichnungen und Sprüche der eingesperrten Studenten." },
+      { "key": "ub", "title": "Universitätsbibliothek", "categoryId": "bildung", "lat": 49.40997, "lng": 8.705522, "address": "Plöck 107-109, 69117 Heidelberg", "description": "Prächtiger Bibliotheksbau um 1905, in dem unter anderem der berühmte Codex Manesse aufbewahrt wird." },
+      { "key": "koenigstuhl", "title": "Königstuhl", "categoryId": "sehenswuerdigkeit", "lat": 49.40266, "lng": 8.729788, "address": "Königstuhl, 69117 Heidelberg", "description": "Heidelbergs Hausberg, fast 570 Meter hoch. Mit der Bergbahn über das Schloss erreichbar, oben weiter Blick bis in die Rheinebene." },
+      { "key": "neckarwiese", "title": "Neckarwiese", "categoryId": "park", "lat": 49.413185, "lng": 8.694146, "address": "Uferstraße, 69120 Heidelberg", "description": "Große Wiese am Nordufer des Neckars, im Sommer Treffpunkt zum Grillen, Sonnen und Volleyball." }
+    ],
+    "tours": [
+      { "name": "Altstadt & Aussicht", "mode": "foot", "description": "Durch die Uni-Altstadt zur Alten Brücke und hinauf auf den Philosophenweg mit Blick aufs Schloss.", "stops": ["altuni", "karzer", "ub", "heiliggeist", "ritter", "altebruecke", "philosophenweg"] }
+    ]
+  }
+}

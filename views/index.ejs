@@ -10,9 +10,9 @@
   <link rel="stylesheet" href="/vendor/inter/index.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/app.css">
-  <style>:root { --accent: <%= city.accent %>; --accent-dark: <%= city.accentDark %>; }</style>
+  <style>:root { --accent: <%= city.accent %>; --accent-dark: <%= city.accentDark %>; --accent-2: <%= city.accent2 %>; }</style>
 </head>
-<body>
+<body class="map-page">
   <%- include("partials/icons") %>
 
   <header class="navbar">
@@ -75,6 +75,23 @@
     <div id="map" aria-label="<%= cityName(city) %>"></div>
 
     <div id="cat-chips" class="cat-chips" role="toolbar" aria-label="<%= t('chips.label') %>" hidden></div>
+
+    <section id="discover" class="discover" aria-labelledby="discover-title" hidden>
+      <div class="discover-head">
+        <div class="discover-heading">
+          <h2 id="discover-title"><span aria-hidden="true">✨</span> <%= t('discover.title', { city: cityName(city) }) %></h2>
+          <span id="discover-count" class="discover-count"></span>
+        </div>
+        <button type="button" class="btn btn-fun" id="btn-random"><span class="dice" aria-hidden="true">🎲</span><span><%= t('discover.random') %></span></button>
+        <div class="discover-arrows">
+          <button type="button" class="discover-arrow" data-dir="-1" aria-label="<%= t('discover.prev') %>"><svg class="i"><use href="#i-chevron-left"/></svg></button>
+          <button type="button" class="discover-arrow" data-dir="1" aria-label="<%= t('discover.next') %>"><svg class="i" style="transform: scaleX(-1)"><use href="#i-chevron-left"/></svg></button>
+        </div>
+        <button type="button" class="discover-toggle" id="discover-toggle" aria-expanded="true" aria-controls="discover-track" title="<%= t('discover.hide') %>" aria-label="<%= t('discover.hide') %>"><svg class="i"><use href="#i-chevron-down"/></svg></button>
+      </div>
+      <div id="discover-track" class="discover-track"></div>
+    </section>
+    <button type="button" id="discover-pill" class="discover-pill" hidden><span aria-hidden="true">✨</span> <%= t('discover.show') %></button>
 
     <div class="map-fabs">
       <button type="button" class="fab" id="btn-layers" title="<%= t('map.layers') %>" aria-label="<%= t('map.layers') %>" aria-haspopup="true" aria-expanded="false" aria-controls="layer-menu"><svg class="i"><use href="#i-layers"/></svg></button>
