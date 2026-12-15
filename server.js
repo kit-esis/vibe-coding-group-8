@@ -48,7 +48,7 @@ function safeEqual(a, b) {
 }
 function adminToken(expires) {
   const payload = String(expires);
-  const signature = crypto.createHmac("sha256", process.env.ADMIN_PASSWORD).update(payload).digest("hex");
+  const signature = crypto.createHmac("sha256", (process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD)).update(payload).digest("hex");
   return payload + "." + signature;
 }
 function validAdmin(req) {
@@ -58,7 +58,7 @@ function validAdmin(req) {
   const parts = token.split(".");
   const expires = parts[0] || "";
   if (!/^\d+$/.test(expires) || Number(expires) < Date.now()) return false;
-  const expected = crypto.createHmac("sha256", password).update(expires).digest("hex");
+  const expected = crypto.createHmac("sha256", process.env.ADMIN_SESSION_SECRET || password).update(expires).digest("hex");
   return safeEqual(parts[1] || "", expected);
 }
 function requireAdmin(req, res, next) {
@@ -74,7 +74,8 @@ app.use((req, res, next) => {
   }).filter(([key]) => key));
   next();
 });
-\n// Feedback-Befragung zur Evaluation der StadtApp
+
+// Feedback-Befragung zur Evaluation der StadtApp
 app.get("/feedback", (req, res) => {
   const wanted = String(req.query.city || "").toLowerCase();
   res.render("feedback", { city: CITIES[wanted] || CITIES.bilbao });
