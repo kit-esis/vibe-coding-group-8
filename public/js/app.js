@@ -68,6 +68,21 @@
     toastTimer = setTimeout(() => hideEl(el), 3200);
   }
 
+  // ---------- Darstellung: Hell-/Dunkelmodus ----------
+  const themeButton = $("#btn-theme");
+  const savedTheme = localStorage.getItem("stadtapp.theme") || "light";
+  function applyTheme(theme) {
+    const dark = theme === "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    if (themeButton) {
+      themeButton.setAttribute("aria-pressed", String(dark));
+      themeButton.title = dark ? "Light Mode aktivieren" : "Dark Mode aktivieren";
+      themeButton.innerHTML = icon(dark ? "sun" : "moon") + '<span class="btn-label">' + (dark ? "Light Mode" : "Dark Mode") + "</span>";
+    }
+    localStorage.setItem("stadtapp.theme", dark ? "dark" : "light");
+  }
+  applyTheme(savedTheme);
+  themeButton?.addEventListener("click", () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
   // ---------- Karte ----------
   const map = L.map("map", { center: city.center, zoom: city.zoom, zoomControl: false });
   L.control.zoom({ position: "bottomright" }).addTo(map);
