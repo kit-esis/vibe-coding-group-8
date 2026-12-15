@@ -582,15 +582,17 @@
     const id = chip.dataset.chip;
     const all = [...state.categories.keys()];
     const filtered = all.some((c) => state.hiddenCategories.has(c));
-    if (id === "all") state.hiddenCategories.clear();
+    if (id === "all") {
+      // "Alle" schaltet zwischen allen Kategorien und keiner Kategorie um.
+      if (filtered) state.hiddenCategories.clear();
+      else all.forEach((categoryId) => state.hiddenCategories.add(categoryId));
+    }
     else if (!filtered) {
       // Erster Klick: nur diese Kategorie zeigen
       all.forEach((c) => { if (c !== id) state.hiddenCategories.add(c); });
     } else {
       if (state.hiddenCategories.has(id)) state.hiddenCategories.delete(id);
       else state.hiddenCategories.add(id);
-      const visible = all.filter((c) => !state.hiddenCategories.has(c));
-      if (visible.length === 0) state.hiddenCategories.clear();
     }
     saveHiddenCategories();
     applyFilter();
