@@ -7,12 +7,12 @@ app.set("views", path.join(__dirname, "views"));
 
 // Stadt-Konfiguration
 const CITY = {
-  name: "Bilbao",
-  center: [43.263, -2.935],
+  name: "Karlsruhe",
+  center: [49.009, 8.407],
   zoom: 14
 };
 
-// Statische Dateien (eigenes CSS/JS und Leaflet aus node_modules)
+// Statische Dateien und lokal installiertes Leaflet
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/leaflet", express.static(path.join(__dirname, "node_modules/leaflet/dist")));
 
