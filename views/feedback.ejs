@@ -10,7 +10,7 @@
   <header class="navbar">
     <a class="brand" href="/"><span class="brand-logo" aria-hidden="true">🏙️</span><span class="brand-name">StadtApp</span></a>
     <div class="feedback-nav-title">Evaluation &amp; Feedback</div>
-    <nav class="nav-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span>Dark Mode</span></button><a class="btn btn-ghost" href="/<%= city.id %>">← Zur Karte</a></nav>
+    <nav class="nav-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span>Dark Mode</span></button><a class="btn btn-ghost" href="/admin">Admin</a><a class="btn btn-ghost" href="/<%= city.id %>">← Zur Karte</a></nav>
   </header>
   <main class="feedback-shell">
     <section class="feedback-intro">
@@ -22,8 +22,7 @@
     <section class="feedback-card">
       <div class="card-heading"><div><span class="eyebrow">BEFRAGTE PERSON</span><h2>Antworten erfassen</h2></div><span class="progress" id="progress">0 / 8 beantwortet</span></div>
       <div class="participant-row">
-        <label class="field"><span>Person</span><select id="participant"><option value="Person 1">Person 1</option><option value="Person 2">Person 2</option><option value="Person 3">Person 3</option></select></label>
-        <label class="field"><span>Name / Kürzel (optional)</span><input id="participant-name" maxlength="100" placeholder="z. B. Pseudonym"></label>
+        <label class="field"><span>Person</span><select id="participant"><option value="Person 1">Teilnehmer A</option><option value="Person 2">Teilnehmer B</option><option value="Person 3">Teilnehmer C</option></select></label>
       </div>
       <form id="feedback-form">
         <section class="construct">
@@ -39,7 +38,7 @@
       </form>
     </section>
     <section class="feedback-card results-card">
-      <div class="card-heading"><div><span class="eyebrow">AUSWERTUNG</span><h2>Durchschnittswerte</h2></div><button class="btn btn-ghost btn-sm" id="export-csv" type="button">CSV exportieren ↓</button></div>
+      <div class="card-heading"><div><span class="eyebrow">AUSWERTUNG</span><h2>Durchschnittswerte</h2></div></div>
       <p class="results-note">Mittelwert aller vorhandenen Bewertungen je Aussage und Konstrukt. Nicht beantwortete Einträge werden nicht als 0 gewertet.</p>
       <div class="summary-grid">
         <article class="average-tile"><span>Wahrgenommene Nützlichkeit</span><strong id="usefulness-average">–</strong><small id="usefulness-count">0 Bewertungen</small></article>

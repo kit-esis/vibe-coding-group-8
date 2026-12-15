@@ -9,11 +9,13 @@ const toursRouter = require("./lib/tours");
 const listsRouter = require("./lib/lists");
 const { CITIES, CITY_LIST } = require("./lib/cities");
 const i18n = require("./lib/i18n");
+const crypto = require("crypto");
 
 const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.use(express.json({ limit: "100kb" }));
+app.use(express.urlencoded({ extended: false, limit: "10kb" }));
 app.use(i18n.middleware);
 
 store.data();
@@ -36,16 +38,95 @@ app.use("/api/:city/tours", requireCity, toursRouter);
 app.use("/api/:city/lists", requireCity, listsRouter);
 app.use("/api/:city/geocode", requireCity, geocode.createRouter());
 
+// Admin-Authentifizierung: signiertes, zeitlich begrenztes HttpOnly-Cookie.
+const ADMIN_COOKIE = "stadtapp_admin";
+const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
+const loginAttempts = new Map();
+function safeEqual(a, b) {
+  const left = Buffer.from(String(a)); const right = Buffer.from(String(b));
+  return left.length === right.length && crypto.timingSafeEqual(left, right);
+}
+function adminToken(expires) {
+  const payload = String(expires);
+  const signature = crypto.createHmac("sha256", (process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD)).update(payload).digest("hex");
+  return payload + "." + signature;
+}
+function validAdmin(req) {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password) return false;
+  const token = req.cookies?.[ADMIN_COOKIE] || "";
+  const parts = token.split(".");
+  const expires = parts[0] || "";
+  if (!/^\d+$/.test(expires) || Number(expires) < Date.now()) return false;
+  const expected = crypto.createHmac("sha256", process.env.ADMIN_SESSION_SECRET || password).update(expires).digest("hex");
+  return safeEqual(parts[1] || "", expected);
+}
+function requireAdmin(req, res, next) {
+  if (!validAdmin(req)) return res.status(401).json({ error: "Bitte zuerst als Admin anmelden." });
+  res.set("Cache-Control", "no-store");
+  next();
+}
+app.use((req, res, next) => {
+  const raw = req.headers.cookie || "";
+  req.cookies = Object.fromEntries(raw.split(";").map(part => {
+    const index = part.indexOf("=");
+    return index < 0 ? ["", ""] : [part.slice(0, index).trim(), decodeURIComponent(part.slice(index + 1).trim())];
+  }).filter(([key]) => key));
+  next();
+});
+
 // Feedback-Befragung zur Evaluation der StadtApp
 app.get("/feedback", (req, res) => {
   const wanted = String(req.query.city || "").toLowerCase();
   res.render("feedback", { city: CITIES[wanted] || CITIES.bilbao });
 });
-app.get("/api/feedback", (req, res) => res.json(store.data().feedback || []));
+// Öffentliche Auswertung enthält ausschließlich aggregierte Zahlen, keine Einzelantworten.
+app.get("/api/feedback", (req, res) => {
+  const records = store.data().feedback || [];
+  const ids = ["usefulness1","usefulness2","usefulness3","usefulness4","ease1","ease2","ease3","ease4"];
+  const average = questionIds => {
+    const values = records.flatMap(record => questionIds.map(id => record.answers?.[id]?.score).filter(value => Number.isInteger(value) && value >= 1 && value <= 7));
+    return { mean: values.length ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(2)) : null, count: values.length };
+  };
+  res.set("Cache-Control", "no-store");
+  res.json({ participantCount: records.length, usefulness: average(ids.slice(0, 4)), ease: average(ids.slice(4)), questions: Object.fromEntries(ids.map(id => [id, average([id])])) });
+});
+app.get("/admin", (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (validAdmin(req)) return res.redirect("/admin/feedback");
+  res.render("admin-login", { error: "" });
+});
+app.post("/admin/login", (req, res) => {
+  const password = process.env.ADMIN_PASSWORD;
+  if (!password) return res.status(503).render("admin-login", { error: "Admin-Zugang ist noch nicht eingerichtet (ADMIN_PASSWORD fehlt)." });
+  const ip = req.ip || req.socket.remoteAddress || "unknown";
+  const attempt = loginAttempts.get(ip) || { count: 0, since: Date.now() };
+  if (Date.now() - attempt.since > 15 * 60 * 1000) { attempt.count = 0; attempt.since = Date.now(); }
+  if (attempt.count >= 10) return res.status(429).render("admin-login", { error: "Zu viele Versuche. Bitte in 15 Minuten erneut versuchen." });
+  if (!safeEqual(req.body.password || "", password)) {
+    attempt.count += 1; loginAttempts.set(ip, attempt);
+    return res.status(401).render("admin-login", { error: "Das Passwort ist leider falsch." });
+  }
+  loginAttempts.delete(ip);
+  const cookie = ADMIN_COOKIE + "=" + encodeURIComponent(adminToken(Date.now() + ADMIN_SESSION_MS)) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" + Math.floor(ADMIN_SESSION_MS / 1000) + (process.env.NODE_ENV === "production" ? "; Secure" : "");
+  res.setHeader("Set-Cookie", cookie);
+  res.redirect("/admin/feedback");
+});
+app.post("/admin/logout", (req, res) => {
+  res.setHeader("Set-Cookie", ADMIN_COOKIE + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" + (process.env.NODE_ENV === "production" ? "; Secure" : ""));
+  res.redirect("/admin");
+});
+app.get("/admin/feedback", (req, res) => {
+  if (!validAdmin(req)) return res.redirect("/admin");
+  res.set("Cache-Control", "no-store");
+  res.render("admin-feedback");
+});
+app.get("/api/admin/feedback", requireAdmin, (req, res) => res.json(store.data().feedback || []));
+
 app.post("/api/feedback", async (req, res) => {
   const body = req.body || {};
   const participant = String(body.participant || "").trim();
-  if (!participant) return res.status(400).json({ error: "Bitte eine Person auswählen." });
+  if (!["Person 1", "Person 2", "Person 3"].includes(participant)) return res.status(400).json({ error: "Bitte eine gültige Teilnehmergruppe auswählen." });
   const answers = body.answers || {};
   const ids = ["usefulness1","usefulness2","usefulness3","usefulness4","ease1","ease2","ease3","ease4"];
   for (const id of ids) {
