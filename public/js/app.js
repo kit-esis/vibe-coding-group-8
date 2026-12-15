@@ -334,6 +334,10 @@
     clearTimeout(longPressTimer);
     longPressTimer = null;
     longPressStart = null;
+    if (longPressTriggered) {
+      // Leaflet verarbeitet das zugehörige click-Ereignis direkt nach pointerup.
+      setTimeout(() => { state.ignoreNextMapClick = false; }, 0);
+    }
   };
   mapElement.addEventListener("pointerup", finishLongPress, { passive: true });
   mapElement.addEventListener("pointercancel", finishLongPress, { passive: true });
