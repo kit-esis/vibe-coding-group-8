@@ -1,0 +1,74 @@
+:root {
+  --nav-height: 56px;
+  --accent: #b30d2b;
+  --text: #1f2328;
+  --bg: #ffffff;
+  --border: #e6e8eb;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.navbar {
+  flex: 0 0 var(--nav-height);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+  z-index: 1000;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.brand-logo {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.brand-name {
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+}
+
+#map {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+}
+
+@media (max-width: 480px) {
+  :root { --nav-height: 52px; }
+  .brand-name { font-size: 1.05rem; }
+}
