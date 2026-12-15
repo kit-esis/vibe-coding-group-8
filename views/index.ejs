@@ -15,9 +15,73 @@
       <span class="brand-logo" aria-hidden="true">🏙️</span>
       <span class="brand-name"><%= city.name %></span>
     </a>
+    <nav class="nav-actions">
+      <button type="button" id="btn-new-poi" class="btn btn-primary">
+        <span aria-hidden="true">＋</span><span class="btn-label">Neuer POI</span>
+      </button>
+    </nav>
   </header>
 
-  <main id="map" aria-label="Karte von <%= city.name %>"></main>
+  <main class="map-wrap">
+    <div id="map" aria-label="Karte von <%= city.name %>"></div>
+
+    <div id="pick-hint" class="pick-hint" hidden>
+      <span>Tippe auf die Karte, um die Stelle für den neuen POI zu wählen.</span>
+      <button type="button" class="btn btn-ghost" data-action="cancel-pick">Abbrechen</button>
+    </div>
+  </main>
+
+  <!-- Formular zum Anlegen / Bearbeiten eines POI -->
+  <div id="poi-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-action="close-modal"></div>
+    <form id="poi-form" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="poi-form-title" novalidate>
+      <header class="modal-header">
+        <h2 id="poi-form-title">Neuer POI</h2>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="Schließen">✕</button>
+      </header>
+
+      <label class="field">
+        <span>Titel *</span>
+        <input name="title" type="text" maxlength="120" required autocomplete="off" placeholder="z. B. Guggenheim-Museum">
+      </label>
+
+      <label class="field">
+        <span>Beschreibung</span>
+        <textarea name="description" rows="4" maxlength="2000" placeholder="Was macht diesen Ort besonders?"></textarea>
+      </label>
+
+      <label class="field">
+        <span>Adresse <small id="address-status" class="muted"></small></span>
+        <input name="address" type="text" maxlength="300" autocomplete="off" placeholder="Adresse">
+      </label>
+
+      <label class="field">
+        <span>Autor:in</span>
+        <input name="author" type="text" maxlength="80" autocomplete="nickname" placeholder="Dein Name">
+      </label>
+
+      <p id="poi-form-error" class="form-error" role="alert" hidden></p>
+
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-action="close-modal">Abbrechen</button>
+        <button type="submit" class="btn btn-primary" id="poi-submit">Speichern</button>
+      </footer>
+    </form>
+  </div>
+
+  <!-- Sicherheitsabfrage -->
+  <div id="confirm-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-action="confirm-no"></div>
+    <div class="modal-card modal-small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
+      <p id="confirm-text"></p>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-action="confirm-no">Abbrechen</button>
+        <button type="button" class="btn btn-danger" data-action="confirm-yes">Löschen</button>
+      </footer>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script>
     window.CITY = <%- JSON.stringify(city) %>;

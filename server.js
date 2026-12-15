@@ -1,9 +1,13 @@
 const express = require("express");
 const path = require("path");
+const store = require("./lib/store");
+const poisRouter = require("./lib/pois");
+const geocode = require("./lib/geocode");
 
 const app = express();
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
+app.use(express.json({ limit: "100kb" }));
 
 // Stadt-Konfiguration
 const CITY = {
@@ -12,9 +16,16 @@ const CITY = {
   zoom: 14
 };
 
+// Daten beim Start laden (legt data/db.json an, falls nicht vorhanden)
+store.data();
+
 // Statische Dateien (eigenes CSS/JS und Leaflet aus node_modules)
 app.use(express.static(path.join(__dirname, "public")));
 app.use("/vendor/leaflet", express.static(path.join(__dirname, "node_modules/leaflet/dist")));
+
+// API
+app.use("/api/pois", poisRouter);
+app.use("/api/geocode", geocode.router);
 
 app.get("/", (req, res) => {
   res.render("index", { city: CITY });
