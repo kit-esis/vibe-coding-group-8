@@ -1336,8 +1336,18 @@ body.map-page { position: relative; background: #e8eaed; }
 .discover.closing { animation: discover-out 0.18s var(--ease) forwards; }
 @keyframes discover-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
 @keyframes discover-out { to { opacity: 0; transform: translateY(24px); } }
-.discover-head { display: flex; align-items: center; gap: 10px; padding: 0 14px 10px 18px; }
-.discover-heading { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin-right: auto; }
+.discover-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "heading heading heading" "random arrows toggle";
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 10px 18px;
+}
+.discover-heading { grid-area: heading; display: flex; align-items: baseline; gap: 10px; min-width: 0; margin-right: 0; }
+.discover-head #btn-random { grid-area: random; justify-self: start; }
+.discover-arrows { grid-area: arrows; }
+.discover-head #discover-toggle { grid-area: toggle; }
 .discover-head h2 { margin: 0; font-size: 1.12rem; font-weight: 800; letter-spacing: -0.4px; white-space: nowrap; }
 .discover-count { color: var(--muted); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
 .discover-arrows { display: flex; gap: 4px; }
