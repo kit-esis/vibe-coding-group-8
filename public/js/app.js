@@ -111,6 +111,7 @@
     marker.bindPopup(popupHtml(poi), { maxWidth: 300 });
     updateMarkerVisibility(poi.id);
     renderFilterList();
+    renderList();
     return marker;
   }
 
@@ -132,6 +133,7 @@
     state.markers.delete(id);
     state.pois.delete(id);
     renderFilterList();
+    renderList();
   }
 
   async function loadPois() {
@@ -351,6 +353,7 @@
     badge.hidden = hidden === 0;
     badge.textContent = String(state.categories.size - hidden);
     renderFilterList();
+    renderList();
     document.dispatchEvent(new CustomEvent("stadtapp:filter"));
   }
 
@@ -373,15 +376,7 @@
       </li>`).join("");
   }
 
-  const btnFilter = $("#btn-filter");
-  function toggleFilterPanel(open) {
-    const panel = $("#filter-panel");
-    const show = open ?? panel.hidden;
-    panel.hidden = !show;
-    btnFilter.setAttribute("aria-expanded", String(show));
-    btnFilter.classList.toggle("active", show);
-  }
-  btnFilter.addEventListener("click", () => toggleFilterPanel());
+  $("#btn-filter").addEventListener("click", () => setPanel("filter"));
 
   $("#filter-list").addEventListener("change", (e) => {
     const id = e.target.dataset.category;
@@ -390,6 +385,212 @@
     else state.hiddenCategories.add(id);
     saveHiddenCategories();
     applyFilter();
+  });
+
+  // ---------- Fenster (Panels) ----------
+  const isMobile = () => window.matchMedia("(max-width: 720px)").matches;
+  const panels = {
+    list: { panel: "#list-panel", button: "#btn-list" },
+    filter: { panel: "#filter-panel", button: "#btn-filter" }
+  };
+
+  function setPanel(name, open) {
+    const cfg = panels[name];
+    const panel = $(cfg.panel);
+    const show = open ?? panel.hidden;
+    // Auf dem Smartphone immer nur ein Fenster gleichzeitig
+    if (show && isMobile()) {
+      for (const other of Object.keys(panels)) if (other !== name) setPanel(other, false);
+    }
+    panel.hidden = !show;
+    const btn = $(cfg.button);
+    if (btn) {
+      btn.setAttribute("aria-expanded", String(show));
+      btn.classList.toggle("active", show);
+    }
+  }
+
+  // ---------- Zu einem Ort springen ----------
+  function focusPoi(id) {
+    const poi = state.pois.get(id);
+    const marker = state.markers.get(id);
+    if (!poi || !marker) return;
+    if (!isPoiVisible(poi)) {
+      // Ausgeblendete Kategorie für diesen Ort wieder einblenden
+      state.hiddenCategories.delete(categoryOf(poi).id);
+      saveHiddenCategories();
+      applyFilter();
+    }
+    if (isMobile()) setPanel("list", false);
+    const zoom = Math.max(map.getZoom(), 17);
+    map.flyTo([poi.lat, poi.lng], zoom, { duration: 0.6 });
+    map.once("moveend", () => marker.openPopup());
+  }
+
+  // ---------- Liste ----------
+  function sortedPois() {
+    return [...state.pois.values()].sort((a, b) => a.title.localeCompare(b.title, "de"));
+  }
+
+  function poiItemHtml(poi, action) {
+    const cat = categoryOf(poi);
+    const sub = [cat.name, poi.address].filter(Boolean).join(" · ");
+    return `
+      <button type="button" class="poi-list-item" data-action="${action}" data-id="${escapeHtml(poi.id)}">
+        <span class="cat-dot" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.icon)}</span>
+        <span class="item-text">
+          <span class="item-title">${escapeHtml(poi.title)}</span>
+          <span class="item-sub">${escapeHtml(sub)}</span>
+        </span>
+      </button>`;
+  }
+
+  function renderList() {
+    const list = $("#poi-list");
+    if (!list) return;
+    const all = sortedPois();
+    const visible = all.filter(isPoiVisible);
+    $("#list-count").textContent = `(${visible.length})`;
+    list.innerHTML = visible.length
+      ? visible.map((p) => `<li>${poiItemHtml(p, "focus-poi")}</li>`).join("")
+      : `<li class="empty">${all.length ? "Keine Orte in den gewählten Kategorien." : "Noch keine Orte angelegt. Mit „Neuer POI“ legst du den ersten an."}</li>`;
+    const hidden = all.length - visible.length;
+    const note = $("#list-hidden-note");
+    note.hidden = hidden === 0;
+    note.textContent = `${hidden} ${hidden === 1 ? "Ort ist" : "Orte sind"} durch den Filter ausgeblendet.`;
+  }
+
+  $("#btn-list").addEventListener("click", () => setPanel("list"));
+
+  // ---------- Suche ----------
+  const searchInput = $("#search-input");
+  const searchResults = $("#search-results");
+  const search = { timer: null, request: 0, items: [], selected: -1, marker: null };
+
+  function normalize(text) {
+    return String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function searchPois(query) {
+    const q = normalize(query);
+    return sortedPois()
+      .filter((p) => normalize([p.title, p.description, p.address, categoryOf(p).name].join(" ")).includes(q))
+      .slice(0, 8);
+  }
+
+  function showSearchResults(query, pois, addresses, addressState) {
+    search.items = [
+      ...pois.map((p) => ({ kind: "poi", id: p.id })),
+      ...addresses.map((a) => ({ kind: "address", data: a }))
+    ];
+    search.selected = -1;
+    let html = `<div class="search-group-title">Meine Orte</div>`;
+    html += pois.length
+      ? pois.map((p, i) => poiItemHtml(p, "search-select").replace('class="poi-list-item"', `class="search-item" data-index="${i}"`)).join("")
+      : `<div class="search-empty">Keine passenden Orte.</div>`;
+    html += `<div class="search-group-title">Adressen</div>`;
+    if (addressState === "loading") html += `<div class="search-empty">Suche läuft …</div>`;
+    else if (addressState === "error") html += `<div class="search-empty">Adresssuche gerade nicht verfügbar.</div>`;
+    else if (!addresses.length) html += `<div class="search-empty">Keine Adressen in ${escapeHtml(city.name)} gefunden.</div>`;
+    else {
+      html += addresses.map((a, j) => `
+        <button type="button" class="search-item" data-action="search-select" data-index="${pois.length + j}">
+          <span class="addr-dot" aria-hidden="true">📍</span>
+          <span class="item-text">
+            <span class="item-title">${escapeHtml(a.name)}</span>
+            <span class="item-sub">${escapeHtml(a.address)}</span>
+          </span>
+        </button>`).join("");
+    }
+    searchResults.innerHTML = html;
+    searchResults.hidden = false;
+    searchInput.setAttribute("aria-expanded", "true");
+  }
+
+  function hideSearchResults() {
+    searchResults.hidden = true;
+    searchInput.setAttribute("aria-expanded", "false");
+  }
+
+  async function runSearch() {
+    const query = searchInput.value.trim();
+    if (query.length < 2) return hideSearchResults();
+    const requestId = ++search.request;
+    const pois = searchPois(query);
+    showSearchResults(query, pois, [], "loading");
+    try {
+      const addresses = await api("GET", `/api/geocode/search?q=${encodeURIComponent(query)}`);
+      if (requestId !== search.request) return;
+      showSearchResults(query, pois, addresses, "done");
+    } catch (err) {
+      if (requestId !== search.request) return;
+      showSearchResults(query, pois, [], "error");
+    }
+  }
+
+  function addressPopupHtml(a) {
+    return `
+      <div class="poi-popup">
+        <h3>${escapeHtml(a.name)}</h3>
+        <div class="meta">📍 ${escapeHtml(a.address)}</div>
+      </div>`;
+  }
+
+  function clearSearchMarker() {
+    if (search.marker) map.removeLayer(search.marker);
+    search.marker = null;
+  }
+
+  function selectSearchItem(index) {
+    const item = search.items[index];
+    if (!item) return;
+    hideSearchResults();
+    searchInput.blur();
+    clearSearchMarker();
+    if (item.kind === "poi") {
+      searchInput.value = state.pois.get(item.id)?.title || searchInput.value;
+      focusPoi(item.id);
+    } else {
+      const a = item.data;
+      searchInput.value = a.name;
+      search.marker = L.marker([a.lat, a.lng], {
+        icon: L.divIcon({ className: "search-pin", html: "📌", iconSize: [30, 30], iconAnchor: [8, 30], popupAnchor: [6, -28] })
+      }).addTo(map).bindPopup(addressPopupHtml(a), { maxWidth: 300 });
+      search.marker.searchResult = a;
+      search.marker.on("popupclose", () => {
+        // Suchmarker verschwindet, wenn sein Popup geschlossen wird (außer bei aktiver Route)
+        if (!search.marker?.keep) setTimeout(clearSearchMarker, 0);
+      });
+      map.flyTo([a.lat, a.lng], Math.max(map.getZoom(), 17), { duration: 0.6 });
+      map.once("moveend", () => search.marker && search.marker.openPopup());
+    }
+  }
+
+  function moveSelection(delta) {
+    const buttons = [...searchResults.querySelectorAll(".search-item")];
+    if (!buttons.length) return;
+    search.selected = (search.selected + delta + buttons.length) % buttons.length;
+    buttons.forEach((b, i) => b.classList.toggle("selected", i === search.selected));
+    buttons[search.selected].scrollIntoView({ block: "nearest" });
+  }
+
+  searchInput.addEventListener("input", () => {
+    clearTimeout(search.timer);
+    search.timer = setTimeout(runSearch, 300);
+  });
+  searchInput.addEventListener("focus", () => { if (searchInput.value.trim().length >= 2) runSearch(); });
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); moveSelection(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveSelection(-1); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      const buttons = [...searchResults.querySelectorAll(".search-item")];
+      const btn = buttons[search.selected >= 0 ? search.selected : 0];
+      if (btn) selectSearchItem(Number(btn.dataset.index));
+    } else if (e.key === "Escape") { hideSearchResults(); searchInput.blur(); }
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-wrap")) hideSearchResults();
   });
 
   // ---------- Klicks (Popups, Modals, Hinweise) ----------
@@ -408,7 +609,13 @@
     } else if (action === "cancel-pick") {
       stopPicking();
     } else if (action === "close-filter") {
-      toggleFilterPanel(false);
+      setPanel("filter", false);
+    } else if (action === "close-list") {
+      setPanel("list", false);
+    } else if (action === "focus-poi") {
+      focusPoi(id);
+    } else if (action === "search-select") {
+      selectSearchItem(Number(target.dataset.index));
     } else if (action === "filter-all") {
       state.hiddenCategories.clear();
       saveHiddenCategories();
@@ -424,7 +631,8 @@
     if (e.key !== "Escape") return;
     if (!modal.hidden) closeForm();
     else if (state.picking) stopPicking();
-    else if (!$("#filter-panel").hidden) toggleFilterPanel(false);
+    else if (!$("#filter-panel").hidden) setPanel("filter", false);
+    else if (!$("#list-panel").hidden) setPanel("list", false);
   });
 
   loadPois();

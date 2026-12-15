@@ -14,7 +14,9 @@ app.use(express.json({ limit: "100kb" }));
 const CITY = {
   name: "Bilbao",
   center: [43.263, -2.935],
-  zoom: 14
+  zoom: 14,
+  // Begrenzungsrahmen für die Adresssuche: [West, Süd, Ost, Nord]
+  bbox: [-3.02, 43.21, -2.86, 43.30]
 };
 
 // Daten beim Start laden (legt data/db.json an, falls nicht vorhanden)
@@ -27,7 +29,7 @@ app.use("/vendor/leaflet", express.static(path.join(__dirname, "node_modules/lea
 // API
 app.use("/api/categories", categoriesRouter);
 app.use("/api/pois", poisRouter);
-app.use("/api/geocode", geocode.router);
+app.use("/api/geocode", geocode.createRouter(CITY));
 
 app.get("/", (req, res) => {
   res.render("index", { city: CITY });

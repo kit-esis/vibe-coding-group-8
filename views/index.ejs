@@ -15,7 +15,17 @@
       <span class="brand-logo" aria-hidden="true">🏙️</span>
       <span class="brand-name"><%= city.name %></span>
     </a>
+
+    <div class="search-wrap" role="search">
+      <input id="search-input" type="search" placeholder="Orte und Adressen suchen …" autocomplete="off"
+             aria-label="Orte und Adressen suchen" aria-controls="search-results" aria-expanded="false">
+      <div id="search-results" class="search-results" hidden></div>
+    </div>
+
     <nav class="nav-actions">
+      <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="Liste aller Orte">
+        <span aria-hidden="true">☰</span><span class="btn-label">Liste</span>
+      </button>
       <button type="button" id="btn-filter" class="btn btn-ghost" aria-expanded="false" aria-controls="filter-panel">
         <span aria-hidden="true">⚙︎</span><span class="btn-label">Filter</span><span id="filter-badge" class="badge" hidden></span>
       </button>
@@ -27,6 +37,17 @@
 
   <main class="map-wrap">
     <div id="map" aria-label="Karte von <%= city.name %>"></div>
+
+    <section id="list-panel" class="panel list-panel" hidden aria-label="Liste aller Orte">
+      <header class="panel-header">
+        <h2>Orte <span id="list-count" class="muted"></span></h2>
+        <div class="panel-header-actions">
+          <button type="button" class="icon-btn" data-action="close-list" aria-label="Schließen">✕</button>
+        </div>
+      </header>
+      <ul id="poi-list" class="poi-list"></ul>
+      <p id="list-hidden-note" class="list-note" hidden></p>
+    </section>
 
     <section id="filter-panel" class="panel filter-panel" hidden aria-label="Kategorien filtern">
       <header class="panel-header">
