@@ -6,7 +6,7 @@ app.set("view engine", "ejs");
 app.get("/", (req, res) => {
   res.render("index", {
     title: "Stadtapp",
-    message: "Hello World!"
+    message: "Hallo Welt! (Test von Claude, Gruppe 8)"
   });
 });
 
