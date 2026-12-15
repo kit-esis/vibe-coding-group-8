@@ -1765,3 +1765,53 @@ html[data-theme="dark"] .leaflet-tile-pane { filter: saturate(.78) brightness(.7
   .map-page .brand-logo { width: 32px; height: 32px; flex-basis: 32px; }
   .map-page .search-wrap { margin-top: 0; }
 }
+
+
+/* Final mobile header arrangement: actions first, city selector below. */
+@media (max-width: 720px) {
+  .map-page .navbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    align-items: center;
+    gap: 3px 8px;
+    padding: 5px max(12px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
+  }
+  .map-page .navbar > .nav-actions {
+    order: 1;
+    flex: 1 1 100%;
+    width: 100%;
+    justify-content: flex-end;
+    margin: 0;
+    gap: 4px;
+    min-height: 34px;
+  }
+  .map-page .navbar > .brand-wrap {
+    order: 2;
+    flex: 0 0 100%;
+    width: 100%;
+    margin: 0;
+  }
+  .map-page .navbar > .brand-wrap .brand {
+    min-height: 32px;
+    padding: 0 4px;
+    margin: 0;
+    gap: 8px;
+  }
+  .map-page .navbar > .brand-wrap .brand-logo {
+    width: 29px;
+    height: 29px;
+    flex-basis: 29px;
+    border-radius: 9px;
+    font-size: 16px;
+  }
+  .map-page .navbar > .brand-wrap .brand-name { font-size: .96rem; }
+  .map-page .navbar > .brand-wrap .brand-kicker { display: none; }
+  .map-page .navbar > .search-wrap {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    margin: 0;
+  }
+  .map-page .navbar > .search-wrap input { height: 34px; }
+}
