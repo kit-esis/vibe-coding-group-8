@@ -1488,3 +1488,71 @@ body.map-page { position: relative; background: #e8eaed; }
   .map-page .brand-name { font-size: 0.92rem; }
   .map-page .nav-actions .btn-ghost { width: 34px; }
 }
+
+
+/* ---------- Frische, kompakte Entdecken-Navigation ---------- */
+:root {
+  --text: #202b2a;
+  --text-2: #43524f;
+  --muted: #71817b;
+  --surface: #f5f8f4;
+  --surface-2: #edf3ec;
+  --border: #e2eae1;
+}
+.discover {
+  left: auto;
+  right: 18px;
+  top: 88px;
+  bottom: 18px;
+  width: min(350px, calc(100vw - 36px));
+  max-height: calc(100% - 106px);
+  display: flex;
+  flex-direction: column;
+  padding: 14px 0;
+  border: 1px solid rgba(255,255,255,.88);
+  background: rgba(250,253,248,.96);
+}
+.discover-track {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  padding: 4px 14px 8px;
+}
+.discover-card { flex: 0 0 auto; width: 100%; }
+.discover-pill {
+  left: auto;
+  right: 24px;
+  top: 94px;
+  bottom: auto;
+  transform: none;
+  background: var(--grad);
+}
+.discover-pill:hover { transform: translateY(-2px); }
+.map-wrap.has-discover .leaflet-bottom.leaflet-right .leaflet-control-attribution { opacity: .7; }
+
+@media (max-width: 720px) {
+  .discover {
+    left: 0; right: 0; top: auto; bottom: 0;
+    width: 100%; max-height: min(62dvh, 520px);
+    border-radius: 24px 24px 0 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    border-bottom: 0;
+  }
+  .discover-track {
+    flex-direction: row;
+    min-height: 0;
+    overflow-x: auto; overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    padding: 4px 16px 8px;
+  }
+  .discover-card { flex: 0 0 76%; width: auto; }
+  .discover-pill {
+    left: 50%; right: auto; top: auto;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+  }
+  .discover-pill:hover { transform: translateX(-50%) translateY(-2px); }
+}
