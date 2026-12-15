@@ -1566,3 +1566,16 @@ body.map-page { position: relative; background: #e8eaed; }
   }
   .discover-pill:hover { transform: translateX(-50%) translateY(-2px); }
 }
+
+/* Eigene Listen */
+.lists-panel { top: 16px; left: 16px; bottom: 16px; width: 340px; }
+.create-list-form { display: flex; gap: 8px; padding: 12px; border-bottom: 1px solid var(--border); }
+.create-list-form input, .lists-content select { min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); font: inherit; }
+.create-list-form input { flex: 1; }
+.lists-content { display: flex; flex: 1; min-height: 0; flex-direction: column; gap: 10px; padding: 12px; }
+.lists-content select { width: 100%; }
+.custom-list-items { overflow: auto; flex: 1; }
+.custom-list-item { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; cursor: pointer; }
+.custom-list-item:hover { background: var(--surface); }
+.custom-list-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+@media (max-width: 720px) { .lists-panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 75%; } }
