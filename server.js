@@ -16,6 +16,13 @@ const CITY = {
   zoom: 14
 };
 
+// Karlsruhe als zusätzliche Stadtansicht; Bilbaos Startseite bleibt bestehen.
+const KARLSRUHE = {
+  name: "Karlsruhe",
+  center: [49.009, 8.407],
+  zoom: 14
+};
+
 // Daten beim Start laden (legt data/db.json an, falls nicht vorhanden)
 store.data();
 
@@ -29,6 +36,10 @@ app.use("/api/geocode", geocode.router);
 
 app.get("/", (req, res) => {
   res.render("index", { city: CITY });
+});
+
+app.get("/karlsruhe", (req, res) => {
+  res.render("karlsruhe", { city: KARLSRUHE });
 });
 
 app.listen(3000, "0.0.0.0", () => {
