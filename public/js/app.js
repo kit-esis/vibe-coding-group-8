@@ -703,6 +703,8 @@
     map.closePopup();
     hideTour?.();
     route.dest = dest;
+    route.origin = null; // Standort bei jeder neuen Route neu bestimmen
+    clearRouteLayers();
     $("#route-title").textContent = `Route nach ${dest.name}`;
     setPanel("route", true);
     calculateRoute();
