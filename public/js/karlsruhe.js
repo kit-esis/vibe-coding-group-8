@@ -10,11 +10,11 @@
     {id:"alter",name:"Kreativpark Alter Schlachthof",short:"Alter Schlachthof",category:"Kultur",icon:"🎭",lat:49.0139,lng:8.4250,desc:"Kreativquartier auf dem Gelände des ehemaligen Schlachthofs."}
   ];
   const categories=[["Alle","✦"],["Sehenswürdigkeiten","⌖"],["Parks","♧"],["Kultur","◈"],["Draußen","↟"],["Campus","◎"]];
-  const map=L.map("map",{zoomControl:false,scrollWheelZoom:true,maxBounds:[[48.93,8.27],[49.09,8.55]],maxBoundsViscosity:.85}).setView(window.CITY.center,window.CITY.zoom);
+  const map=L.map("map",{zoomControl:false,scrollWheelZoom:true}).setView(window.CITY.center,window.CITY.zoom);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'}).addTo(map);
   L.control.zoom({position:"bottomright"}).addTo(map);
   const markers=new Map(),list=document.getElementById("places"),filters=document.getElementById("filters");
-  let activeCategory="Alle",query="",selected=null,routeLayer=null,locationMarker=null;
+  let activeCategory="Alle",query="",selected=null,routeLayer=null,locationMarker=null,userLocation=null,routeMode="foot";
   const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const iconFor=(p,active=false)=>L.divIcon({className:"",html:`<div class="pin ${active?"is-selected":""}"><div class="pin-core"><span>${p.icon}</span></div></div>`,iconSize:[36,42],iconAnchor:[18,39],popupAnchor:[0,-36]});
   places.forEach(p=>{
@@ -46,29 +46,79 @@
   document.getElementById("search").addEventListener("input",event=>{query=event.target.value.trim().toLowerCase();renderPlaces()});
   document.addEventListener("keydown",event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){event.preventDefault();document.getElementById("search").focus()}if(event.key==="Escape"){document.getElementById("search").value="";query="";renderPlaces();document.getElementById("search").blur()}});
   function notify(message){const status=document.getElementById("status");status.textContent=message;status.classList.add("show");clearTimeout(notify.timer);notify.timer=setTimeout(()=>status.classList.remove("show"),4500)}
+  const directions=document.getElementById("directions");
+  const routeStart=document.getElementById("route-start");
+  const routeDestination=document.getElementById("route-destination");
+  const routeSteps=document.getElementById("route-steps");
+  function populateRouteFields(destinationId){
+    const previousStart=routeStart.value||"marktplatz";
+    routeStart.innerHTML=places.map(p=>"<option value=\""+p.id+"\">"+escapeHtml(p.name)+"</option>").join("")+(userLocation?"<option value=\"current\">Mein Standort</option>":"");
+    routeStart.value=Array.from(routeStart.options).some(o=>o.value===previousStart)?previousStart:"marktplatz";
+    routeDestination.innerHTML=places.map(p=>"<option value=\""+p.id+"\">"+escapeHtml(p.name)+"</option>").join("");
+    const nextDestination=destinationId||routeDestination.value||"turmberg";
+    routeDestination.value=places.some(p=>p.id===nextDestination)?nextDestination:"turmberg";
+  }
   function clearRoute(){if(routeLayer){map.removeLayer(routeLayer);routeLayer=null}}
-  async function routeTo(id="turmberg"){
-    const destination=places.find(p=>p.id===id),origin=places.find(p=>p.id==="marktplatz");if(!destination)return;
-    clearRoute();notify(`Route zum ${destination.short} wird gesucht…`);
-    const url=`https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=full&geometries=geojson`;
+  function formatDistance(meters){return meters<1000?Math.round(meters/10)*10+" m":(meters/1000).toFixed(1)+" km"}
+  function formatDuration(seconds){const mins=Math.max(1,Math.round(seconds/60));return mins<60?mins+" Min.":Math.floor(mins/60)+" Std. "+(mins%60?mins%60+" Min.":"")}
+  function instructionFor(step){
+    const maneuver=step.maneuver||{},type=maneuver.type||"continue",modifier=maneuver.modifier||"";
+    const direction={left:"links",right:"rechts",straight:"geradeaus","slight left":"leicht links","slight right":"leicht rechts","sharp left":"scharf links","sharp right":"scharf rechts",uturn:"wenden"}[modifier]||"";
+    const road=step.name?"auf "+step.name:"";
+    if(type==="depart")return "Start"+(road?" "+road:"");
+    if(type==="arrive")return "Ziel erreicht";
+    if(type==="roundabout"||type==="rotary")return "Im Kreisverkehr die "+(maneuver.exit||1)+". Ausfahrt nehmen"+(road?" "+road:"");
+    if(type==="turn")return "Abbiegen"+(direction?" "+direction:"")+(road?" "+road:"");
+    if(type==="fork")return "An der Gabelung"+(direction?" "+direction+" halten":"")+(road?" "+road:"");
+    if(type==="end of road")return "Am Straßenende"+(direction?" "+direction+" abbiegen":"")+(road?" "+road:"");
+    if(type==="merge")return "Einfädeln"+(direction?" "+direction:"")+(road?" "+road:"");
+    if(type==="on ramp")return "Auffahrt nehmen"+(road?" "+road:"");
+    if(type==="off ramp")return "Abfahrt nehmen"+(road?" "+road:"");
+    if(type==="new name")return "Weiterfahren"+(road?" "+road:"");
+    return "Geradeaus weiter"+(road?" "+road:"");
+  }
+  async function calculateRoute(){
+    const destination=places.find(p=>p.id===routeDestination.value);
+    const origin=routeStart.value==="current"?(userLocation?{name:"Mein Standort",lat:userLocation[0],lng:userLocation[1]}:null):places.find(p=>p.id===routeStart.value);
+    if(!origin||!destination){notify("Bitte wähle Start und Ziel.");return}
+    clearRoute();routeSteps.innerHTML='<li class="route-loading">Route wird berechnet…</li>';
+    document.getElementById("route-summary").textContent=(origin.name||origin.short)+" → "+destination.name;
+    const points=origin.lat+","+origin.lng+";"+destination.lat+","+destination.lng;
+    const url="/api/route/?points="+encodeURIComponent(points)+"&mode="+encodeURIComponent(routeMode);
     try{
-      const response=await fetch(url);if(!response.ok)throw Error("route service");
-      const data=await response.json();if(!data.routes||!data.routes[0])throw Error("route unavailable");
-      const route=data.routes[0];routeLayer=L.geoJSON(route.geometry,{style:{color:"#1f6b50",weight:5,opacity:.85}}).addTo(map);
-      map.fitBounds(routeLayer.getBounds(),{padding:[80,80]});notify(`Routenvorschau · ${(route.distance/1000).toFixed(1)} km · Fahrt ab Marktplatz`);
+      const response=await fetch(url),data=await response.json();
+      if(!response.ok||!data.path||!data.path.length)throw new Error(data.error||"Keine Route gefunden.");
+      routeLayer=L.polyline(data.path,{color:"#1f6b50",weight:5,opacity:.9,lineCap:"round",lineJoin:"round"}).addTo(map);
+      map.fitBounds(routeLayer.getBounds(),{padding:[72,72]});
+      document.getElementById("route-meta").textContent=formatDistance(data.distance)+" · "+formatDuration(data.duration);
+      const steps=data.steps||[];
+      routeSteps.innerHTML=steps.length?steps.map((step,index)=>'<li class="route-step"><span class="step-index">'+(index===0?"●":index===steps.length-1?"⚑":index)+'</span><span class="step-copy"><strong>'+escapeHtml(instructionFor(step))+'</strong><small>'+formatDistance(step.distance||0)+'</small></span></li>').join(""):'<li class="route-loading">Für diese Strecke sind keine Abbiegehinweise verfügbar.</li>';
+      notify("Route bereit · "+formatDistance(data.distance)+" · "+formatDuration(data.duration));
     }catch(error){
-      routeLayer=L.polyline([[origin.lat,origin.lng],[destination.lat,destination.lng]],{color:"#1f6b50",weight:4,dashArray:"8 8",opacity:.8}).addTo(map);
-      map.fitBounds(routeLayer.getBounds(),{padding:[80,80]});notify("Routing nicht erreichbar – die gestrichelte Linie zeigt die direkte Verbindung.");
+      routeSteps.innerHTML='<li class="route-loading">'+escapeHtml(error.message||"Routenführung gerade nicht verfügbar.")+'</li>';
+      document.getElementById("route-meta").textContent="Route nicht verfügbar";
+      notify("Routenführung konnte gerade nicht geladen werden.");
     }
+  }
+  function routeTo(id){
+    populateRouteFields(id||"turmberg");directions.hidden=false;calculateRoute();
   }
   document.getElementById("route").addEventListener("click",()=>routeTo(selected||"turmberg"));
   document.getElementById("tour").addEventListener("click",()=>routeTo("turmberg"));
+  routeStart.addEventListener("change",calculateRoute);
+  routeDestination.addEventListener("change",calculateRoute);
+  document.getElementById("route-modes").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>{
+    routeMode=button.dataset.mode;
+    document.getElementById("route-modes").querySelectorAll("button").forEach(modeButton=>modeButton.classList.toggle("active",modeButton===button));
+    calculateRoute();
+  }));
+  document.getElementById("close-route").addEventListener("click",()=>{directions.hidden=true;clearRoute()});
   document.getElementById("reset").addEventListener("click",()=>{query="";activeCategory="Alle";selected=null;document.getElementById("search").value="";renderFilters();renderPlaces();clearRoute();map.flyTo(window.CITY.center,window.CITY.zoom)});
   document.getElementById("locate").addEventListener("click",()=>{
     if(!navigator.geolocation){notify("Der Standort ist in diesem Browser nicht verfügbar.");return}
     notify("Standort wird gesucht…");
     navigator.geolocation.getCurrentPosition(position=>{
-      const point=[position.coords.latitude,position.coords.longitude];
+      const point=[position.coords.latitude,position.coords.longitude];userLocation=point;populateRouteFields();
       if(locationMarker)map.removeLayer(locationMarker);
       locationMarker=L.marker(point,{icon:L.divIcon({className:"",html:'<div class="you-pin"></div>',iconSize:[18,18],iconAnchor:[9,9]})}).addTo(map).bindPopup("Du bist hier");
       map.flyTo(point,15);locationMarker.openPopup();notify("Dein Standort wird angezeigt.");

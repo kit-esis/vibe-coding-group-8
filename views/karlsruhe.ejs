@@ -49,6 +49,18 @@
         </div>
       </div>
       <div class="map-bottom"><span>☀️ Gut zu Fuß zu entdecken</span><span><b id="visible-count">8</b> Lieblingsorte</span></div>
+      <section id="directions" class="directions" aria-label="Routenführung" hidden>
+        <header class="directions-head"><div><div class="directions-kicker">ROUTENFÜHRUNG</div><h2>Dein Weg</h2></div><button id="close-route" class="close-route" aria-label="Routenführung schließen">×</button></header>
+        <div class="route-fields">
+          <label>Start<select id="route-start" aria-label="Startpunkt"></select></label><span aria-hidden="true">→</span>
+          <label>Ziel<select id="route-destination" aria-label="Ziel"></select></label>
+        </div>
+        <div id="route-modes" class="route-modes" aria-label="Fortbewegungsart">
+          <button class="active" data-mode="foot">♙ Zu Fuß</button><button data-mode="bike">♧ Rad</button><button data-mode="car">▰ Auto</button>
+        </div>
+        <div class="route-overview"><strong id="route-summary">Route</strong><span id="route-meta"></span></div>
+        <ol id="route-steps" class="route-steps"></ol>
+      </section>
       <div id="status" class="status" role="status" aria-live="polite"></div>
     </section>
   </main>
