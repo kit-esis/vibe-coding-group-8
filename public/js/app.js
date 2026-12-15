@@ -49,6 +49,8 @@
 
   // ---------- POIs ----------
   const state = {
+    categories: new Map(), // id -> Kategorie
+    hiddenCategories: new Set(JSON.parse(localStorage.getItem("stadtapp.hiddenCategories") || "[]")),
     pois: new Map(),     // id -> POI
     markers: new Map(),  // id -> Leaflet-Marker
     picking: false,
@@ -57,12 +59,33 @@
     tempMarker: null
   };
 
+  const DEFAULT_CATEGORY = { id: "sonstiges", name: "Sonstiges", color: "#546e7a", icon: "📍" };
+
+  function categoryOf(poi) {
+    return state.categories.get(poi.categoryId) || state.categories.get("sonstiges") || DEFAULT_CATEGORY;
+  }
+
+  function categoryIcon(cat) {
+    return L.divIcon({
+      className: "poi-pin",
+      html: `<div class="pin" style="--c:${escapeHtml(cat.color)}"><span>${escapeHtml(cat.icon)}</span></div>`,
+      iconSize: [34, 42],
+      iconAnchor: [17, 42],
+      popupAnchor: [0, -38]
+    });
+  }
+
+  function categoryBadge(cat) {
+    return `<span class="cat-badge" style="--c:${escapeHtml(cat.color)}">${escapeHtml(cat.icon)} ${escapeHtml(cat.name)}</span>`;
+  }
+
   function popupHtml(poi) {
     const author = poi.author ? `<div class="meta">von ${escapeHtml(poi.author)}</div>` : "";
     const address = poi.address ? `<div class="meta">📍 ${escapeHtml(poi.address)}</div>` : "";
     const desc = poi.description ? `<p>${escapeHtml(poi.description)}</p>` : "";
     return `
       <div class="poi-popup">
+        ${categoryBadge(categoryOf(poi))}
         <h3>${escapeHtml(poi.title)}</h3>
         ${desc}
         ${address}
@@ -78,13 +101,29 @@
     state.pois.set(poi.id, poi);
     let marker = state.markers.get(poi.id);
     if (!marker) {
-      marker = L.marker([poi.lat, poi.lng], { title: poi.title }).addTo(map);
+      marker = L.marker([poi.lat, poi.lng], { title: poi.title });
       state.markers.set(poi.id, marker);
     } else {
       marker.setLatLng([poi.lat, poi.lng]);
     }
+    marker.options.title = poi.title;
+    marker.setIcon(categoryIcon(categoryOf(poi)));
     marker.bindPopup(popupHtml(poi), { maxWidth: 300 });
+    updateMarkerVisibility(poi.id);
+    renderFilterList();
     return marker;
+  }
+
+  function isPoiVisible(poi) {
+    return !state.hiddenCategories.has(categoryOf(poi).id);
+  }
+
+  function updateMarkerVisibility(id) {
+    const poi = state.pois.get(id);
+    const marker = state.markers.get(id);
+    if (!poi || !marker) return;
+    if (isPoiVisible(poi)) marker.addTo(map);
+    else map.removeLayer(marker);
   }
 
   function removePoi(id) {
@@ -92,12 +131,16 @@
     if (marker) map.removeLayer(marker);
     state.markers.delete(id);
     state.pois.delete(id);
+    renderFilterList();
   }
 
   async function loadPois() {
     try {
-      const pois = await api("GET", "/api/pois");
+      const [categories, pois] = await Promise.all([api("GET", "/api/categories"), api("GET", "/api/pois")]);
+      categories.forEach((c) => state.categories.set(c.id, c));
+      fillCategorySelect();
       pois.forEach(renderPoi);
+      applyFilter();
     } catch (err) {
       toast("POIs konnten nicht geladen werden.", "error");
     }
@@ -182,7 +225,10 @@
       form.elements.description.value = poi.description || "";
       form.elements.address.value = poi.address || "";
       form.elements.author.value = poi.author || "";
+      form.elements.categoryId.value = categoryOf(poi).id;
     } else {
+      form.elements.categoryId.value = localStorage.getItem("stadtapp.lastCategory") || "sehenswuerdigkeit";
+      if (!form.elements.categoryId.value) form.elements.categoryId.selectedIndex = 0;
       // Zuletzt verwendeten Namen vorschlagen
       form.elements.author.value = localStorage.getItem("stadtapp.author") || "";
       state.tempMarker = L.marker(latlng, { opacity: 0.6 }).addTo(map);
@@ -211,7 +257,8 @@
       title: form.elements.title.value.trim(),
       description: form.elements.description.value.trim(),
       address: form.elements.address.value.trim(),
-      author: form.elements.author.value.trim()
+      author: form.elements.author.value.trim(),
+      categoryId: form.elements.categoryId.value
     };
     if (!payload.title) {
       errorEl.textContent = "Bitte einen Titel angeben.";
@@ -231,8 +278,13 @@
         poi = await api("POST", "/api/pois", { ...payload, lat: state.newPosition.lat, lng: state.newPosition.lng });
       }
       if (payload.author) localStorage.setItem("stadtapp.author", payload.author);
+      localStorage.setItem("stadtapp.lastCategory", payload.categoryId);
+      // Ausgeblendete Kategorie wieder einblenden, damit der neue POI sichtbar ist
+      if (state.hiddenCategories.delete(payload.categoryId)) saveHiddenCategories();
       closeForm();
-      renderPoi(poi).openPopup();
+      const marker = renderPoi(poi);
+      applyFilter();
+      marker.openPopup();
       toast(editingId ? "POI gespeichert." : "POI angelegt.");
     } catch (err) {
       errorEl.textContent = err.message;
@@ -280,6 +332,66 @@
     }
   }
 
+  // ---------- Kategorien & Filter ----------
+  function fillCategorySelect() {
+    const select = $("#poi-category");
+    select.innerHTML = [...state.categories.values()]
+      .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.icon)} ${escapeHtml(c.name)}</option>`)
+      .join("");
+  }
+
+  function saveHiddenCategories() {
+    localStorage.setItem("stadtapp.hiddenCategories", JSON.stringify([...state.hiddenCategories]));
+  }
+
+  function applyFilter() {
+    for (const id of state.pois.keys()) updateMarkerVisibility(id);
+    const badge = $("#filter-badge");
+    const hidden = [...state.hiddenCategories].filter((id) => state.categories.has(id)).length;
+    badge.hidden = hidden === 0;
+    badge.textContent = String(state.categories.size - hidden);
+    renderFilterList();
+    document.dispatchEvent(new CustomEvent("stadtapp:filter"));
+  }
+
+  function renderFilterList() {
+    const list = $("#filter-list");
+    if (!list) return;
+    const counts = {};
+    for (const poi of state.pois.values()) {
+      const id = categoryOf(poi).id;
+      counts[id] = (counts[id] || 0) + 1;
+    }
+    list.innerHTML = [...state.categories.values()].map((c) => `
+      <li>
+        <label>
+          <input type="checkbox" data-category="${escapeHtml(c.id)}" ${state.hiddenCategories.has(c.id) ? "" : "checked"}>
+          <span class="cat-dot" style="--c:${escapeHtml(c.color)}">${escapeHtml(c.icon)}</span>
+          <span class="cat-name">${escapeHtml(c.name)}</span>
+          <span class="cat-count">${counts[c.id] || 0}</span>
+        </label>
+      </li>`).join("");
+  }
+
+  const btnFilter = $("#btn-filter");
+  function toggleFilterPanel(open) {
+    const panel = $("#filter-panel");
+    const show = open ?? panel.hidden;
+    panel.hidden = !show;
+    btnFilter.setAttribute("aria-expanded", String(show));
+    btnFilter.classList.toggle("active", show);
+  }
+  btnFilter.addEventListener("click", () => toggleFilterPanel());
+
+  $("#filter-list").addEventListener("change", (e) => {
+    const id = e.target.dataset.category;
+    if (!id) return;
+    if (e.target.checked) state.hiddenCategories.delete(id);
+    else state.hiddenCategories.add(id);
+    saveHiddenCategories();
+    applyFilter();
+  });
+
   // ---------- Klicks (Popups, Modals, Hinweise) ----------
   document.addEventListener("click", (e) => {
     const target = e.target.closest("[data-action]");
@@ -295,6 +407,16 @@
       closeForm();
     } else if (action === "cancel-pick") {
       stopPicking();
+    } else if (action === "close-filter") {
+      toggleFilterPanel(false);
+    } else if (action === "filter-all") {
+      state.hiddenCategories.clear();
+      saveHiddenCategories();
+      applyFilter();
+    } else if (action === "filter-none") {
+      state.categories.forEach((c) => state.hiddenCategories.add(c.id));
+      saveHiddenCategories();
+      applyFilter();
     }
   });
 
@@ -302,6 +424,7 @@
     if (e.key !== "Escape") return;
     if (!modal.hidden) closeForm();
     else if (state.picking) stopPicking();
+    else if (!$("#filter-panel").hidden) toggleFilterPanel(false);
   });
 
   loadPois();

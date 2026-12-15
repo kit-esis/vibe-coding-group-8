@@ -16,6 +16,9 @@
       <span class="brand-name"><%= city.name %></span>
     </a>
     <nav class="nav-actions">
+      <button type="button" id="btn-filter" class="btn btn-ghost" aria-expanded="false" aria-controls="filter-panel">
+        <span aria-hidden="true">⚙︎</span><span class="btn-label">Filter</span><span id="filter-badge" class="badge" hidden></span>
+      </button>
       <button type="button" id="btn-new-poi" class="btn btn-primary">
         <span aria-hidden="true">＋</span><span class="btn-label">Neuer POI</span>
       </button>
@@ -24,6 +27,18 @@
 
   <main class="map-wrap">
     <div id="map" aria-label="Karte von <%= city.name %>"></div>
+
+    <section id="filter-panel" class="panel filter-panel" hidden aria-label="Kategorien filtern">
+      <header class="panel-header">
+        <h2>Kategorien</h2>
+        <div class="panel-header-actions">
+          <button type="button" class="link-btn" data-action="filter-all">Alle</button>
+          <button type="button" class="link-btn" data-action="filter-none">Keine</button>
+          <button type="button" class="icon-btn" data-action="close-filter" aria-label="Schließen">✕</button>
+        </div>
+      </header>
+      <ul id="filter-list" class="filter-list"></ul>
+    </section>
 
     <div id="pick-hint" class="pick-hint" hidden>
       <span>Tippe auf die Karte, um die Stelle für den neuen POI zu wählen.</span>
@@ -43,6 +58,11 @@
       <label class="field">
         <span>Titel *</span>
         <input name="title" type="text" maxlength="120" required autocomplete="off" placeholder="z. B. Guggenheim-Museum">
+      </label>
+
+      <label class="field">
+        <span>Kategorie</span>
+        <select name="categoryId" id="poi-category"></select>
       </label>
 
       <label class="field">
