@@ -111,7 +111,7 @@
   document.querySelectorAll(".layer-option").forEach((b) => {
     b.querySelector("img").src = basemapThumb(b.dataset.basemap);
   });
-  setBasemap(localStorage.getItem("stadtapp.basemap") || "light");
+  setBasemap(localStorage.getItem("stadtapp.basemap") || "osm");
 
   const layerMenu = $("#layer-menu");
   $("#btn-layers").addEventListener("click", (e) => {

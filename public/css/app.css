@@ -1465,8 +1465,9 @@ body.map-page { position: relative; background: #e8eaed; }
   .btn-fun { width: 40px; padding: 0; justify-content: center; }
   .discover-track { padding-left: 16px; padding-right: 16px; scroll-padding: 0 16px; }
   .discover-card { flex-basis: 70%; }
+  /* Kartenwerkzeuge bleiben auf dem Handy über der Entdecken-Leiste erreichbar. */
+  .map-fabs { bottom: 82px; z-index: 960; transition: bottom 0.3s var(--ease); }
   .map-wrap.has-discover .map-fabs { bottom: calc(var(--discover-h) + 14px); }
-  .map-fabs { transition: bottom 0.3s var(--ease); }
   .discover-pill { bottom: max(18px, env(safe-area-inset-bottom)); }
 }
 @media (max-width: 720px) {
