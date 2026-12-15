@@ -296,7 +296,56 @@
 
   btnNew.addEventListener("click", () => (state.picking ? stopPicking() : startPicking()));
 
+  // Langes Drücken auf eine freie Kartenstelle öffnet direkt das neue-POI-Formular.
+  // Marker, Popups und Karten-Steuerelemente behalten ihr normales Verhalten.
+  const mapElement = map.getContainer();
+  let longPressTimer = null;
+  let longPressStart = null;
+  let longPressTriggered = false;
+  const LONG_PRESS_MS = 650;
+  const LONG_PRESS_MOVE_TOLERANCE = 12;
+
+  mapElement.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || state.picking || state.editingId) return;
+    if (event.target.closest(".leaflet-marker-icon, .leaflet-popup, .leaflet-control, button, input, textarea, select, a")) return;
+    longPressStart = { x: event.clientX, y: event.clientY };
+    longPressTriggered = false;
+    clearTimeout(longPressTimer);
+    longPressTimer = setTimeout(() => {
+      if (!longPressStart || state.picking || state.editingId) return;
+      longPressTriggered = true;
+      state.ignoreNextMapClick = true;
+      const latlng = map.mouseEventToLatLng(event);
+      openForm(null, latlng);
+      toast("Neuer Punkt an dieser Stelle");
+    }, LONG_PRESS_MS);
+  }, { passive: true });
+
+  mapElement.addEventListener("pointermove", (event) => {
+    if (!longPressStart || !longPressTimer) return;
+    const distance = Math.hypot(event.clientX - longPressStart.x, event.clientY - longPressStart.y);
+    if (distance > LONG_PRESS_MOVE_TOLERANCE) {
+      clearTimeout(longPressTimer);
+      longPressTimer = null;
+    }
+  }, { passive: true });
+
+  const finishLongPress = () => {
+    clearTimeout(longPressTimer);
+    longPressTimer = null;
+    longPressStart = null;
+  };
+  mapElement.addEventListener("pointerup", finishLongPress, { passive: true });
+  mapElement.addEventListener("pointercancel", finishLongPress, { passive: true });
+  mapElement.addEventListener("contextmenu", (event) => {
+    if (longPressTriggered) event.preventDefault();
+  });
+
   map.on("click", (e) => {
+    if (state.ignoreNextMapClick) {
+      state.ignoreNextMapClick = false;
+      return;
+    }
     if (!state.picking) return;
     stopPicking();
     openForm(null, e.latlng);
