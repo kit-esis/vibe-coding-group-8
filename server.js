@@ -43,7 +43,17 @@ app.use("/api/tours", toursRouter);
 app.use("/api/geocode", geocode.createRouter(CITY));
 app.use("/api/route", routing.router);
 
+// Startseite: Auswahl der Stadt
+const CITY_CHOICES = [
+  { name: "Bilbao", path: "/bilbao", icon: "🏙️", color: "#b30d2b", text: "Guggenheim, Casco Viejo, Pintxos – Bilbao neu entdecken." },
+  { name: "Karlsruhe", path: "/karlsruhe", icon: "🏰", color: "#1f6b50", text: "Die Fächerstadt rund um Schloss und KIT." }
+];
+
 app.get("/", (req, res) => {
+  res.render("home", { cities: CITY_CHOICES });
+});
+
+app.get("/bilbao", (req, res) => {
   res.render("index", { city: CITY });
 });
 

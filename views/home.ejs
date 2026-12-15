@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f2328">
+  <title>StadtApp – Stadt wählen</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <style>
+    :root { --text: #1f2328; --muted: #6a737d; --border: #e6e8eb; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(160deg, #f6f7f9 0%, #eef1f4 100%);
+    }
+    main { width: 100%; max-width: 760px; text-align: center; }
+    h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); }
+    p.lead { margin: 0 0 28px; color: var(--muted); font-size: 1.05rem; }
+    .cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .city {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 22px;
+      border-radius: 18px;
+      background: #fff;
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      text-align: left;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      transition: transform .15s, box-shadow .15s, border-color .15s;
+    }
+    .city:hover, .city:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12); border-color: var(--c); outline: none; }
+    .city-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px; background: var(--c); }
+    .city h2 { margin: 4px 0 0; font-size: 1.35rem; }
+    .city p { margin: 0; color: var(--muted); line-height: 1.4; }
+    .city .go { margin-top: 6px; font-weight: 600; color: var(--c); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>🗺️ StadtApp</h1>
+    <p class="lead">Welche Stadt möchtest du entdecken?</p>
+    <div class="cities">
+      <% cities.forEach(function (c) { %>
+        <a class="city" href="<%= c.path %>" style="--c: <%= c.color %>">
+          <span class="city-icon" aria-hidden="true"><%= c.icon %></span>
+          <h2><%= c.name %></h2>
+          <p><%= c.text %></p>
+          <span class="go">Karte öffnen →</span>
+        </a>
+      <% }) %>
+    </div>
+  </main>
+</body>
+</html>
