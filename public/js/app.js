@@ -72,12 +72,13 @@
   const map = L.map("map", { center: city.center, zoom: city.zoom, zoomControl: false });
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
-  // Kartenstile: alle basieren auf OpenStreetMap-Daten (Satellit: Esri-Luftbilder)
+  // Kartenstile: Hell und Klassisch sind OpenStreetMap, Satellit sind Esri-Luftbilder
   const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + t("map.contributors");
   const BASEMAPS = {
+    // OSM-Kacheln, per CSS-Filter etwas heller und ruhiger, damit die Marker besser hervortreten
     light: {
-      url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-      options: { subdomains: "abcd", maxZoom: 19, attribution: OSM_ATTR + ' &copy; <a href="https://carto.com/attributions">CARTO</a>' }
+      url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      options: { maxZoom: 19, attribution: OSM_ATTR, className: "tiles-soft" }
     },
     osm: {
       url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",

@@ -1172,6 +1172,7 @@ button { font-family: inherit; }
 .layer-option:hover img { outline-color: var(--border); }
 .layer-option[aria-pressed="true"] { color: var(--accent); }
 .layer-option[aria-pressed="true"] img { outline-color: var(--accent); }
+.leaflet-layer.tiles-soft, .layer-option[data-basemap="light"] img { filter: saturate(0.55) brightness(1.05) contrast(0.96); }
 #map[data-basemap="satellite"] .leaflet-control-attribution { background: rgba(255, 255, 255, 0.85) !important; }
 
 /* Kacheln blenden weich ein */
