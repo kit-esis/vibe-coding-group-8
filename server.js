@@ -107,11 +107,12 @@ app.post("/admin/login", (req, res) => {
     return res.status(401).render("admin-login", { error: "Das Passwort ist leider falsch." });
   }
   loginAttempts.delete(ip);
-  res.cookie(ADMIN_COOKIE, adminToken(Date.now() + ADMIN_SESSION_MS), { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", maxAge: ADMIN_SESSION_MS, path: "/" });
+  const cookie = ADMIN_COOKIE + "=" + encodeURIComponent(adminToken(Date.now() + ADMIN_SESSION_MS)) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=" + Math.floor(ADMIN_SESSION_MS / 1000) + (process.env.NODE_ENV === "production" ? "; Secure" : "");
+  res.setHeader("Set-Cookie", cookie);
   res.redirect("/admin/feedback");
 });
 app.post("/admin/logout", (req, res) => {
-  res.clearCookie(ADMIN_COOKIE, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/" });
+  res.setHeader("Set-Cookie", ADMIN_COOKIE + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" + (process.env.NODE_ENV === "production" ? "; Secure" : ""));
   res.redirect("/admin");
 });
 app.get("/admin/feedback", (req, res) => {
