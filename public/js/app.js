@@ -1376,6 +1376,15 @@
 
     const stops = tourStops(tour);
     tourView.layer = L.layerGroup().addTo(map);
+    // Dezente Verbindung zwischen den Stationen bleibt auch sichtbar,
+    // während die genaue Straßenroute geladen wird oder falls sie fehlschlägt.
+    if (stops.length > 1) {
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c8102e";
+      L.polyline(stops.map((poi) => [poi.lat, poi.lng]), {
+        color: accent, weight: 4, opacity: 0.72, dashArray: "7 8",
+        lineCap: "round", lineJoin: "round", interactive: false
+      }).addTo(tourView.layer);
+    }
     stops.forEach((poi, i) => {
       L.marker([poi.lat, poi.lng], { icon: numberIcon(i + 1), zIndexOffset: 800, title: poi.title })
         .bindPopup(popupHtml(poi), { maxWidth: 300 })
