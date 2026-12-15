@@ -129,8 +129,6 @@ app.get("/api/admin/feedback", requireAdmin, (req, res) => res.json(store.data()
 
 app.post("/api/feedback", async (req, res) => {
   const body = req.body || {};
-  const participant = String(body.participant || "").trim();
-  if (!["Person 1", "Person 2", "Person 3"].includes(participant)) return res.status(400).json({ error: "Bitte eine gültige Teilnehmergruppe auswählen." });
   const answers = body.answers || {};
   const ids = ["usefulness1","usefulness2","usefulness3","usefulness4","ease1","ease2","ease3","ease4"];
   for (const id of ids) {
@@ -138,16 +136,14 @@ app.post("/api/feedback", async (req, res) => {
     if (!Number.isInteger(value) || value < 1 || value > 7) return res.status(400).json({ error: "Bitte alle acht Aussagen mit 1 bis 7 bewerten." });
   }
   const record = {
-    id: store.newId(), participant, participantName: String(body.participantName || "").trim().slice(0, 100),
+    id: store.newId(),
     answers: Object.fromEntries(ids.map(id => [id, { score: Number(answers[id].score), reason: String(answers[id].reason || "").trim().slice(0, 2000) }])),
     additional: String(body.additional || "").trim().slice(0, 5000),
     createdAt: new Date().toISOString()
   };
   const db = store.data();
   if (!Array.isArray(db.feedback)) db.feedback = [];
-  const existing = db.feedback.findIndex(item => item.participant === participant);
-  if (existing >= 0) db.feedback[existing] = record;
-  else db.feedback.push(record);
+  db.feedback.push(record);
   await store.save();
   res.status(201).json(record);
 });
