@@ -7,7 +7,7 @@
     document.querySelectorAll("[data-theme-toggle]").forEach((el) => {
       el.setAttribute("aria-pressed", String(dark));
       el.title = dark ? "Light Mode aktivieren" : "Dark Mode aktivieren";
-      el.innerHTML = '<span class="theme-toggle-icon" aria-hidden="true">' + (dark ? "☀" : "☾") + '</span><span>' + (dark ? "Light Mode" : "Dark Mode") + '</span>';
+      el.innerHTML = '<span class="theme-toggle-icon" aria-hidden="true">' + (dark ? "☀" : "☾") + '</span><span class="btn-label">' + (dark ? "Light Mode" : "Dark Mode") + '</span>';
     });
   }
   applyTheme(localStorage.getItem(KEY) || "light");
