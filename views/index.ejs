@@ -3,116 +3,179 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#b30d2b">
-  <title>StadtApp <%= city.name %></title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
+  <meta name="theme-color" content="<%= city.accent %>">
+  <title><%= city.name %> entdecken · StadtApp</title>
+  <meta name="description" content="<%= city.tagline %>">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'><%= city.icon %></text></svg>">
+  <link rel="stylesheet" href="/vendor/inter/index.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/app.css">
+  <style>:root { --accent: <%= city.accent %>; --accent-dark: <%= city.accentDark %>; }</style>
 </head>
 <body>
+  <%- include("partials/icons") %>
+
   <header class="navbar">
-    <a class="brand" href="/">
-      <span class="brand-logo" aria-hidden="true">🏙️</span>
-      <span class="brand-name"><%= city.name %></span>
-    </a>
+    <div class="brand-wrap">
+      <button type="button" class="brand" id="btn-city" aria-haspopup="true" aria-expanded="false" aria-controls="city-menu" title="Stadt wechseln">
+        <span class="brand-logo" aria-hidden="true"><%= city.icon %></span>
+        <span class="brand-text">
+          <span class="brand-kicker">StadtApp</span>
+          <span class="brand-name"><%= city.name %></span>
+        </span>
+        <svg class="i brand-chevron"><use href="#i-chevron-down"/></svg>
+      </button>
+      <div id="city-menu" class="city-menu" hidden>
+        <div class="city-menu-title">Stadt wechseln</div>
+        <% cities.forEach(function (c) { %>
+          <a class="city-menu-item<%= c.id === city.id ? ' current' : '' %>" href="/<%= c.id %>" style="--c: <%= c.accent %>">
+            <span class="city-menu-icon"><%= c.icon %></span>
+            <span class="item-text"><span class="item-title"><%= c.name %></span><span class="item-sub"><%= c.country %></span></span>
+            <% if (c.id === city.id) { %><span class="city-menu-current">aktuell</span><% } %>
+          </a>
+        <% }) %>
+        <a class="city-menu-all" href="/"><svg class="i"><use href="#i-grid"/></svg> Alle Städte</a>
+      </div>
+    </div>
 
     <div class="search-wrap" role="search">
-      <input id="search-input" type="search" placeholder="Orte und Adressen suchen …" autocomplete="off"
+      <svg class="i search-icon" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="search-input" type="search" placeholder="Orte und Adressen in <%= city.name %> suchen" autocomplete="off"
              aria-label="Orte und Adressen suchen" aria-controls="search-results" aria-expanded="false">
       <div id="search-results" class="search-results" hidden></div>
     </div>
 
-    <nav class="nav-actions">
+    <nav class="nav-actions" aria-label="Funktionen">
       <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="Liste aller Orte">
-        <span aria-hidden="true">☰</span><span class="btn-label">Liste</span>
+        <svg class="i"><use href="#i-list"/></svg><span class="btn-label">Liste</span>
       </button>
       <button type="button" id="btn-tours" class="btn btn-ghost" aria-expanded="false" aria-controls="tours-panel" title="Touren">
-        <span aria-hidden="true">🗺️</span><span class="btn-label">Touren</span>
+        <svg class="i"><use href="#i-route"/></svg><span class="btn-label">Touren</span>
       </button>
-      <button type="button" id="btn-filter" class="btn btn-ghost" aria-expanded="false" aria-controls="filter-panel">
-        <span aria-hidden="true">⚙︎</span><span class="btn-label">Filter</span><span id="filter-badge" class="badge" hidden></span>
+      <button type="button" id="btn-filter" class="btn btn-ghost" aria-expanded="false" aria-controls="filter-panel" title="Kategorien filtern">
+        <svg class="i"><use href="#i-filter"/></svg><span class="btn-label">Filter</span><span id="filter-badge" class="badge" hidden></span>
       </button>
-      <button type="button" id="btn-new-poi" class="btn btn-primary" title="Neuer POI" aria-label="Neuer POI">
-        <span aria-hidden="true">＋</span><span class="btn-label">Neuer POI</span>
-      </button>
-      <a class="btn btn-ghost" href="/feedback?city=<%= encodeURIComponent(city.name) %>" title="Feedback zur StadtApp abgeben">
-        <span aria-hidden="true">✎</span><span class="btn-label">Feedback</span>
+      <a class="btn btn-ghost btn-feedback" href="/feedback?city=<%= city.id %>" title="Feedback zur StadtApp abgeben">
+        <svg class="i"><use href="#i-message"/></svg><span class="btn-label">Feedback</span>
       </a>
+      <button type="button" id="btn-new-poi" class="btn btn-primary" title="Neuer POI" aria-label="Neuer POI">
+        <svg class="i"><use href="#i-plus"/></svg><span class="btn-label">Neuer POI</span>
+      </button>
     </nav>
   </header>
 
   <main class="map-wrap">
     <div id="map" aria-label="Karte von <%= city.name %>"></div>
 
+    <div class="map-fabs">
+      <button type="button" class="fab" id="btn-locate" title="Mein Standort" aria-label="Mein Standort anzeigen"><svg class="i"><use href="#i-locate"/></svg></button>
+      <button type="button" class="fab" id="btn-help" title="Hilfe" aria-label="Kurze Anleitung anzeigen"><svg class="i"><use href="#i-help"/></svg></button>
+    </div>
+
+    <div id="empty-hint" class="empty-hint" hidden>
+      <span class="empty-hint-icon"><svg class="i"><use href="#i-sparkle"/></svg></span>
+      <span>Noch keine Orte in <%= city.name %>. Leg mit <b>Neuer POI</b> den ersten an!</span>
+    </div>
+
     <section id="list-panel" class="panel list-panel" hidden aria-label="Liste aller Orte">
       <header class="panel-header">
-        <h2>Orte <span id="list-count" class="muted"></span></h2>
-        <div class="panel-header-actions">
-          <button type="button" class="icon-btn" data-action="close-list" aria-label="Schließen">✕</button>
+        <div>
+          <h2>Orte in <%= city.name %></h2>
+          <span id="list-count" class="panel-sub"></span>
         </div>
+        <button type="button" class="icon-btn" data-action="close-list" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <ul id="poi-list" class="poi-list"></ul>
       <p id="list-hidden-note" class="list-note" hidden></p>
     </section>
 
-    <section id="filter-panel" class="panel filter-panel" hidden aria-label="Kategorien filtern">
-      <header class="panel-header">
-        <h2>Kategorien</h2>
-        <div class="panel-header-actions">
-          <button type="button" class="link-btn" data-action="filter-all">Alle</button>
-          <button type="button" class="link-btn" data-action="filter-none">Keine</button>
-          <button type="button" class="icon-btn" data-action="close-filter" aria-label="Schließen">✕</button>
-        </div>
-      </header>
-      <ul id="filter-list" class="filter-list"></ul>
-    </section>
-
     <section id="tours-panel" class="panel tours-panel" hidden aria-label="Touren">
       <header class="panel-header">
-        <h2 id="tours-title">Touren</h2>
-        <div class="panel-header-actions">
-          <button type="button" class="icon-btn" data-action="close-tours" aria-label="Schließen">✕</button>
+        <div>
+          <h2 id="tours-title">Touren</h2>
+          <span id="tours-sub" class="panel-sub">Rundgänge durch <%= city.name %></span>
         </div>
+        <button type="button" class="icon-btn" data-action="close-tours" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <div id="tours-body" class="tours-body"></div>
     </section>
 
+    <section id="filter-panel" class="panel filter-panel" hidden aria-label="Kategorien filtern">
+      <header class="panel-header">
+        <div>
+          <h2>Kategorien</h2>
+          <span class="panel-sub">Was soll auf der Karte erscheinen?</span>
+        </div>
+        <button type="button" class="icon-btn" data-action="close-filter" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
+      </header>
+      <ul id="filter-list" class="filter-list"></ul>
+      <footer class="panel-footer">
+        <button type="button" class="btn btn-ghost btn-sm" data-action="filter-all">Alle zeigen</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="filter-none">Alle ausblenden</button>
+      </footer>
+    </section>
+
     <section id="route-panel" class="panel route-panel" hidden aria-label="Routenplanung">
       <header class="panel-header">
-        <h2 id="route-title">Route</h2>
-        <div class="panel-header-actions">
-          <button type="button" class="icon-btn" data-action="close-route" aria-label="Route ausblenden">✕</button>
+        <div>
+          <span class="panel-kicker">Route hierher</span>
+          <h2 id="route-title">Route</h2>
         </div>
+        <button type="button" class="icon-btn" data-action="close-route" aria-label="Route ausblenden"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <div class="route-body">
         <div class="mode-switch" role="group" aria-label="Fortbewegungsart">
-          <button type="button" class="mode-btn" data-action="route-mode" data-mode="foot">🚶 Zu Fuß</button>
-          <button type="button" class="mode-btn" data-action="route-mode" data-mode="bike">🚲 Fahrrad</button>
-          <button type="button" class="mode-btn" data-action="route-mode" data-mode="car">🚗 Auto</button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="foot"><span>🚶</span> Zu Fuß</button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="bike"><span>🚲</span> Fahrrad</button>
+          <button type="button" class="mode-btn" data-action="route-mode" data-mode="car"><span>🚗</span> Auto</button>
         </div>
         <div id="route-info" class="route-info" aria-live="polite"></div>
-        <button type="button" class="btn btn-ghost route-hide" data-action="close-route">Route ausblenden</button>
+        <button type="button" class="btn btn-ghost btn-sm route-hide" data-action="close-route">Route ausblenden</button>
       </div>
     </section>
 
     <div id="pick-hint" class="pick-hint" hidden>
-      <span>Tippe auf die Karte, um die Stelle für den neuen POI zu wählen.</span>
-      <button type="button" class="btn btn-ghost" data-action="cancel-pick">Abbrechen</button>
+      <span class="pick-hint-icon"><svg class="i"><use href="#i-pin"/></svg></span>
+      <span><b>Wo ist dein Ort?</b><br>Tippe auf die passende Stelle in der Karte.</span>
+      <button type="button" class="btn btn-ghost btn-sm" data-action="cancel-pick">Abbrechen</button>
     </div>
   </main>
+
+  <!-- Willkommen / kurze Anleitung -->
+  <div id="welcome-modal" class="modal" hidden>
+    <div class="modal-backdrop" data-action="close-welcome"></div>
+    <div class="modal-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="welcome-hero">
+        <span class="welcome-icon"><%= city.icon %></span>
+        <h2 id="welcome-title">Willkommen in <%= city.name %>!</h2>
+        <p><%= city.tagline %></p>
+      </div>
+      <ol class="welcome-steps">
+        <li><span class="step-icon"><svg class="i"><use href="#i-search"/></svg></span><div><b>Entdecken</b><span>Suche Orte oder öffne die Liste – ein Klick zeigt dir alle Infos.</span></div></li>
+        <li><span class="step-icon"><svg class="i"><use href="#i-plus"/></svg></span><div><b>Eigene Orte teilen</b><span>Mit „Neuer POI“ trägst du deine Lieblingsorte samt Geschichte ein.</span></div></li>
+        <li><span class="step-icon"><svg class="i"><use href="#i-route"/></svg></span><div><b>Losziehen</b><span>Lass dir den Weg zeigen oder folge einer Tour durch die Stadt.</span></div></li>
+      </ol>
+      <footer class="modal-footer">
+        <button type="button" class="btn btn-primary btn-block" data-action="close-welcome">Los geht's</button>
+      </footer>
+    </div>
+  </div>
 
   <!-- Formular zum Anlegen / Bearbeiten eines POI -->
   <div id="poi-modal" class="modal" hidden>
     <div class="modal-backdrop" data-action="close-modal"></div>
     <form id="poi-form" class="modal-card" role="dialog" aria-modal="true" aria-labelledby="poi-form-title" novalidate>
       <header class="modal-header">
-        <h2 id="poi-form-title">Neuer POI</h2>
-        <button type="button" class="icon-btn" data-action="close-modal" aria-label="Schließen">✕</button>
+        <div>
+          <span class="panel-kicker" id="poi-form-kicker">Neuer Ort in <%= city.name %></span>
+          <h2 id="poi-form-title">Neuer POI</h2>
+        </div>
+        <button type="button" class="icon-btn" data-action="close-modal" aria-label="Schließen"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
 
       <label class="field">
-        <span>Titel *</span>
-        <input name="title" type="text" maxlength="120" required autocomplete="off" placeholder="z. B. Guggenheim-Museum">
+        <span>Titel <em>*</em></span>
+        <input name="title" type="text" maxlength="120" required autocomplete="off" placeholder="Wie heißt der Ort?">
       </label>
 
       <label class="field">
@@ -122,12 +185,12 @@
 
       <label class="field">
         <span>Beschreibung</span>
-        <textarea name="description" rows="4" maxlength="2000" placeholder="Was macht diesen Ort besonders?"></textarea>
+        <textarea name="description" rows="4" maxlength="2000" placeholder="Was macht diesen Ort besonders? Gibt es eine Geschichte dazu?"></textarea>
       </label>
 
       <label class="field">
         <span>Adresse <small id="address-status" class="muted"></small></span>
-        <input name="address" type="text" maxlength="300" autocomplete="off" placeholder="Adresse">
+        <input name="address" type="text" maxlength="300" autocomplete="off" placeholder="Straße und Hausnummer">
       </label>
 
       <label class="field">
@@ -147,8 +210,10 @@
   <!-- Sicherheitsabfrage -->
   <div id="confirm-modal" class="modal" hidden>
     <div class="modal-backdrop" data-action="confirm-no"></div>
-    <div class="modal-card modal-small" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
+    <div class="modal-card modal-small confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirm-text">
+      <span class="confirm-icon"><svg class="i"><use href="#i-trash"/></svg></span>
       <p id="confirm-text"></p>
+      <p class="muted confirm-sub">Das kann nicht rückgängig gemacht werden.</p>
       <footer class="modal-footer">
         <button type="button" class="btn btn-ghost" data-action="confirm-no">Abbrechen</button>
         <button type="button" class="btn btn-danger" data-action="confirm-yes">Löschen</button>

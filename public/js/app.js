@@ -2,8 +2,12 @@
   "use strict";
 
   const city = window.CITY;
+  const API = `/api/${city.id}`; // stadtbezogene Daten (POIs, Touren, Adresssuche)
+  const storeKey = (name) => `stadtapp.${city.id}.${name}`;
 
   // ---------- Hilfsfunktionen ----------
+  const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+  const spinner = (text) => `<div class="loading-line"><span class="spinner"></span>${escapeHtml(text)}</div>`;
   const $ = (sel) => document.querySelector(sel);
 
   function escapeHtml(value) {
@@ -52,6 +56,7 @@
   const state = {
     categories: new Map(), // id -> Kategorie
     hiddenCategories: new Set(JSON.parse(localStorage.getItem("stadtapp.hiddenCategories") || "[]")),
+    loaded: false,
     pois: new Map(),     // id -> POI
     markers: new Map(),  // id -> Leaflet-Marker
     picking: false,
@@ -70,9 +75,9 @@
     return L.divIcon({
       className: "poi-pin",
       html: `<div class="pin" style="--c:${escapeHtml(cat.color)}"><span>${escapeHtml(cat.icon)}</span></div>`,
-      iconSize: [34, 42],
-      iconAnchor: [17, 42],
-      popupAnchor: [0, -38]
+      iconSize: [36, 44],
+      iconAnchor: [18, 46],
+      popupAnchor: [0, -42]
     });
   }
 
@@ -81,8 +86,8 @@
   }
 
   function popupHtml(poi) {
-    const author = poi.author ? `<div class="meta">von ${escapeHtml(poi.author)}</div>` : "";
-    const address = poi.address ? `<div class="meta">📍 ${escapeHtml(poi.address)}</div>` : "";
+    const author = poi.author ? `<div class="meta">${icon("user")}<span>Eingetragen von ${escapeHtml(poi.author)}</span></div>` : "";
+    const address = poi.address ? `<div class="meta">${icon("pin")}<span>${escapeHtml(poi.address)}</span></div>` : "";
     const desc = poi.description ? `<p>${escapeHtml(poi.description)}</p>` : "";
     return `
       <div class="poi-popup">
@@ -92,11 +97,9 @@
         ${address}
         ${author}
         <div class="actions">
-          <button type="button" class="btn btn-sm btn-route" data-action="route-to" data-kind="poi" data-id="${poi.id}">Route hierher</button>
-        </div>
-        <div class="actions">
-          <button type="button" class="btn btn-ghost btn-sm" data-action="edit-poi" data-id="${poi.id}">Bearbeiten</button>
-          <button type="button" class="btn btn-danger btn-sm" data-action="delete-poi" data-id="${poi.id}">Löschen</button>
+          <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="poi" data-id="${poi.id}">${icon("nav")} Route hierher</button>
+          <button type="button" class="icon-btn" data-action="edit-poi" data-id="${poi.id}" title="Bearbeiten" aria-label="Bearbeiten">${icon("pencil")}</button>
+          <button type="button" class="icon-btn danger" data-action="delete-poi" data-id="${poi.id}" title="Löschen" aria-label="Löschen">${icon("trash")}</button>
         </div>
       </div>`;
   }
@@ -152,10 +155,11 @@
 
   async function loadPois() {
     try {
-      const [categories, pois] = await Promise.all([api("GET", "/api/categories"), api("GET", "/api/pois")]);
+      const [categories, pois] = await Promise.all([api("GET", "/api/categories"), api("GET", `${API}/pois`)]);
       categories.forEach((c) => state.categories.set(c.id, c));
       fillCategorySelect();
       pois.forEach(renderPoi);
+      state.loaded = true;
       applyFilter();
     } catch (err) {
       toast("POIs konnten nicht geladen werden.", "error");
@@ -167,6 +171,7 @@
 
   function startPicking() {
     map.closePopup();
+    $("#empty-hint").hidden = true;
     state.picking = true;
     btnNew.classList.add("active");
     $("#map").classList.add("picking");
@@ -178,6 +183,7 @@
     btnNew.classList.remove("active");
     $("#map").classList.remove("picking");
     $("#pick-hint").hidden = true;
+    renderList();
   }
 
   btnNew.addEventListener("click", () => (state.picking ? stopPicking() : startPicking()));
@@ -198,7 +204,7 @@
   // Adresse zur Position: zuerst über unseren Server, notfalls direkt bei Nominatim
   async function reverseGeocode(latlng) {
     try {
-      const { address } = await api("GET", `/api/geocode/reverse?lat=${latlng.lat}&lng=${latlng.lng}`);
+      const { address } = await api("GET", `${API}/geocode/reverse?lat=${latlng.lat}&lng=${latlng.lng}`);
       return address;
     } catch (err) {
       const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&lat=${latlng.lat}&lon=${latlng.lng}`;
@@ -289,9 +295,9 @@
       let poi;
       const editingId = state.editingId;
       if (editingId) {
-        poi = await api("PUT", `/api/pois/${editingId}`, payload);
+        poi = await api("PUT", `${API}/pois/${editingId}`, payload);
       } else {
-        poi = await api("POST", "/api/pois", { ...payload, lat: state.newPosition.lat, lng: state.newPosition.lng });
+        poi = await api("POST", `${API}/pois`, { ...payload, lat: state.newPosition.lat, lng: state.newPosition.lng });
       }
       if (payload.author) localStorage.setItem("stadtapp.author", payload.author);
       localStorage.setItem("stadtapp.lastCategory", payload.categoryId);
@@ -340,7 +346,7 @@
     const ok = await confirmDialog(`„${poi.title}“ wirklich löschen?`);
     if (!ok) return;
     try {
-      await api("DELETE", `/api/pois/${id}`);
+      await api("DELETE", `${API}/pois/${id}`);
       removePoi(id);
       await reloadTours();
       toast("POI gelöscht.");
@@ -477,7 +483,8 @@
     if (!list) return;
     const all = sortedPois();
     const visible = all.filter(isPoiVisible);
-    $("#list-count").textContent = `(${visible.length})`;
+    $("#list-count").textContent = `${visible.length} ${visible.length === 1 ? "Ort" : "Orte"}${all.length !== visible.length ? ` von ${all.length}` : ""}`;
+    if (state.loaded) $("#empty-hint").hidden = all.length > 0 || state.picking;
     list.innerHTML = visible.length
       ? visible.map((p) => `<li>${poiItemHtml(p, "focus-poi")}</li>`).join("")
       : `<li class="empty">${all.length ? "Keine Orte in den gewählten Kategorien." : "Noch keine Orte angelegt. Mit „Neuer POI“ legst du den ersten an."}</li>`;
@@ -511,18 +518,18 @@
       ...addresses.map((a) => ({ kind: "address", data: a }))
     ];
     search.selected = -1;
-    let html = `<div class="search-group-title">Meine Orte</div>`;
+    let html = `<div class="search-group-title">${icon("sparkle")} Meine Orte</div>`;
     html += pois.length
       ? pois.map((p, i) => poiItemHtml(p, "search-select").replace('class="poi-list-item"', `class="search-item" data-index="${i}"`)).join("")
       : `<div class="search-empty">Keine passenden Orte.</div>`;
-    html += `<div class="search-group-title">Adressen</div>`;
-    if (addressState === "loading") html += `<div class="search-empty">Suche läuft …</div>`;
+    html += `<div class="search-group-title">${icon("pin")} Adressen</div>`;
+    if (addressState === "loading") html += `<div class="search-empty">${spinner("Suche läuft …")}</div>`;
     else if (addressState === "error") html += `<div class="search-empty">Adresssuche gerade nicht verfügbar.</div>`;
     else if (!addresses.length) html += `<div class="search-empty">Keine Adressen in ${escapeHtml(city.name)} gefunden.</div>`;
     else {
       html += addresses.map((a, j) => `
         <button type="button" class="search-item" data-action="search-select" data-index="${pois.length + j}">
-          <span class="addr-dot" aria-hidden="true">📍</span>
+          <span class="addr-dot" aria-hidden="true">${icon("pin")}</span>
           <span class="item-text">
             <span class="item-title">${escapeHtml(a.name)}</span>
             <span class="item-sub">${escapeHtml(a.address)}</span>
@@ -546,7 +553,7 @@
     const pois = searchPois(query);
     showSearchResults(query, pois, [], "loading");
     try {
-      const addresses = await api("GET", `/api/geocode/search?q=${encodeURIComponent(query)}`);
+      const addresses = await api("GET", `${API}/geocode/search?q=${encodeURIComponent(query)}`);
       if (requestId !== search.request) return;
       showSearchResults(query, pois, addresses, "done");
     } catch (err) {
@@ -558,10 +565,11 @@
   function addressPopupHtml(a) {
     return `
       <div class="poi-popup">
+        <span class="cat-badge" style="--c:#4b5563">${icon("pin")} Adresse</span>
         <h3>${escapeHtml(a.name)}</h3>
-        <div class="meta">📍 ${escapeHtml(a.address)}</div>
+        <div class="meta">${icon("pin")}<span>${escapeHtml(a.address)}</span></div>
         <div class="actions">
-          <button type="button" class="btn btn-sm btn-route" data-action="route-to" data-kind="search">Route hierher</button>
+          <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="search">${icon("nav")} Route hierher</button>
         </div>
       </div>`;
   }
@@ -584,7 +592,7 @@
       const a = item.data;
       searchInput.value = a.name;
       search.marker = L.marker([a.lat, a.lng], {
-        icon: L.divIcon({ className: "search-pin", html: "📌", iconSize: [30, 30], iconAnchor: [8, 30], popupAnchor: [6, -28] })
+        icon: L.divIcon({ className: "search-pin", html: "<div></div>", iconSize: [22, 22], iconAnchor: [11, 11], popupAnchor: [0, -12] })
       }).addTo(map).bindPopup(addressPopupHtml(a), { maxWidth: 300 });
       search.marker.searchResult = a;
       search.marker.on("popupclose", () => {
@@ -713,11 +721,11 @@
   async function calculateRoute({ fit = true } = {}) {
     const requestId = ++route.request;
     updateModeButtons($("#route-panel"), route.mode);
-    setRouteInfo(`<span class="muted">${route.origin ? "Route wird berechnet …" : "Standort wird bestimmt …"}</span>`);
+    setRouteInfo(spinner(route.origin ? "Route wird berechnet …" : "Standort wird bestimmt …"));
     try {
       if (!route.origin) route.origin = await getPosition();
       if (requestId !== route.request) return;
-      setRouteInfo(`<span class="muted">Route wird berechnet …</span>`);
+      setRouteInfo(spinner("Route wird berechnet …"));
       const result = await fetchRoute(route.mode, [route.origin, route.dest]);
       if (requestId !== route.request) return;
 
@@ -786,7 +794,7 @@
 
   async function reloadTours() {
     try {
-      const list = await api("GET", "/api/tours");
+      const list = await api("GET", `${API}/tours`);
       tours.clear();
       list.forEach((t) => tours.set(t.id, t));
       if (tourView.id && !tours.has(tourView.id)) hideTour();
@@ -831,10 +839,11 @@
   // --- Übersicht aller Touren ---
   function renderTourList() {
     $("#tours-title").textContent = "Touren";
+    $("#tours-sub").textContent = `Rundgänge durch ${city.name}`;
     const list = [...tours.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
     $("#tours-body").innerHTML = `
       <div class="tours-toolbar">
-        <button type="button" class="btn btn-primary" data-action="tour-new">＋ Neue Tour</button>
+        <button type="button" class="btn btn-primary" data-action="tour-new">${icon("plus")} Neue Tour</button>
       </div>
       <ul class="tour-list">
         ${list.length ? list.map((t) => `
@@ -846,8 +855,8 @@
                 <span class="item-sub">${tourStops(t).length} Orte · ${MODE_LABELS[t.mode] || ""}</span>
               </span>
             </button>
-            <button type="button" class="stop-btn" data-action="tour-edit" data-id="${escapeHtml(t.id)}" title="Bearbeiten" aria-label="Tour bearbeiten">✎</button>
-            <button type="button" class="stop-btn" data-action="tour-delete" data-id="${escapeHtml(t.id)}" title="Löschen" aria-label="Tour löschen">🗑</button>
+            <button type="button" class="stop-btn" data-action="tour-edit" data-id="${escapeHtml(t.id)}" title="Bearbeiten" aria-label="Tour bearbeiten">${icon("pencil")}</button>
+            <button type="button" class="stop-btn danger" data-action="tour-delete" data-id="${escapeHtml(t.id)}" title="Löschen" aria-label="Tour löschen">${icon("trash")}</button>
           </li>`).join("") : `<li class="empty">Noch keine Touren. Eine Tour verbindet mehrere Orte zu einem Rundgang – leg mit „Neue Tour“ die erste an.</li>`}
       </ul>`;
   }
@@ -865,11 +874,12 @@
     const stops = tourStops(tour);
     const legs = tourView.result?.legs || [];
     $("#tours-title").textContent = tour.name;
+    $("#tours-sub").textContent = `Tour · ${stops.length} Stationen`;
     let stats = "";
     if (stops.length < 2) {
       stats = `<p class="tour-warning">Diese Tour hat nur noch ${stops.length} Ort${stops.length === 1 ? "" : "e"}, weil Orte gelöscht wurden. Bearbeite sie, um neue Orte hinzuzufügen.</p>`;
     } else if (info === "loading") {
-      stats = `<span class="muted">Route wird berechnet …</span>`;
+      stats = spinner("Route wird berechnet …");
     } else if (info === "error") {
       stats = `<p class="tour-warning">Die Route konnte gerade nicht berechnet werden.</p>`;
     } else if (tourView.result) {
@@ -881,7 +891,7 @@
     }
     $("#tours-body").innerHTML = `
       <div class="tour-section">
-        <p class="muted" style="margin:0 0 10px">${MODE_ICONS[tour.mode]} Empfohlen: ${MODE_LABELS[tour.mode]}</p>
+        <span class="tour-mode-chip">${MODE_ICONS[tour.mode]} Empfohlen: ${MODE_LABELS[tour.mode]}</span>
         ${tour.description ? `<p class="tour-desc">${escapeHtml(tour.description)}</p>` : ""}
         ${stats}
       </div>
@@ -893,13 +903,13 @@
               <span class="stop-num">${i + 1}</span>
               <span class="stop-name"><button type="button" data-action="tour-stop-focus" data-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button></span>
             </li>
-            ${legs[i] && i < stops.length - 1 ? `<li class="stop-leg">↓ ${formatDistance(legs[i].distance)} · ${formatDuration(legs[i].duration)}</li>` : ""}`).join("")}
+            ${legs[i] && i < stops.length - 1 ? `<li class="stop-leg">${formatDistance(legs[i].distance)} · ${formatDuration(legs[i].duration)}</li>` : ""}`).join("")}
         </ol>
       </div>
       <div class="tour-footer">
-        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-back" style="margin-right:auto">← Alle Touren</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">Bearbeiten</button>
-        <button type="button" class="btn btn-danger btn-sm" data-action="tour-delete" data-id="${escapeHtml(tour.id)}">Löschen</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-back" style="margin-right:auto">${icon("chevron-left")} Alle Touren</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">${icon("pencil")} Bearbeiten</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="tour-delete" data-id="${escapeHtml(tour.id)}" aria-label="Tour löschen">${icon("trash")}</button>
       </div>`;
   }
 
@@ -944,7 +954,7 @@
     const ok = await confirmDialog(`Tour „${tour.name}“ wirklich löschen?`);
     if (!ok) return;
     try {
-      await api("DELETE", `/api/tours/${id}`);
+      await api("DELETE", `${API}/tours/${id}`);
       tours.delete(id);
       if (tourView.id === id) hideTour();
       renderTourList();
@@ -1000,6 +1010,7 @@
   function renderTourEditor(error) {
     const ids = tourEditor.poiIds;
     $("#tours-title").textContent = tourEditor.id ? "Tour bearbeiten" : "Neue Tour";
+    $("#tours-sub").textContent = `${tourEditor.poiIds.length} Orte ausgewählt`;
     $("#tours-body").innerHTML = `
       <form id="tour-form" class="tour-section tour-editor" novalidate>
         <label class="field">
@@ -1019,7 +1030,7 @@
       </form>
       <div class="tour-section">
         <h3>Orte (${ids.length})</h3>
-        <p class="tour-hint">👆 Klicke auf der Karte nacheinander auf die Orte, die zur Tour gehören. Die Reihenfolge kannst du hier ändern.</p>
+        <p class="tour-hint">${icon("pin")}<span>Klicke auf der Karte nacheinander auf die Orte, die zur Tour gehören. Die Reihenfolge kannst du hier ändern.</span></p>
         <ol class="stop-list" style="margin-top:10px">
           ${ids.map((id, i) => {
             const poi = state.pois.get(id);
@@ -1027,9 +1038,9 @@
               <li>
                 <span class="stop-num">${i + 1}</span>
                 <span class="stop-name">${escapeHtml(poi ? poi.title : "?")}</span>
-                <button type="button" class="stop-btn" data-action="tour-stop-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button>
-                <button type="button" class="stop-btn" data-action="tour-stop-down" data-index="${i}" ${i === ids.length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button>
-                <button type="button" class="stop-btn" data-action="tour-stop-remove" data-index="${i}" aria-label="Entfernen">✕</button>
+                <button type="button" class="stop-btn" data-action="tour-stop-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">${icon("chevron-up")}</button>
+                <button type="button" class="stop-btn" data-action="tour-stop-down" data-index="${i}" ${i === ids.length - 1 ? "disabled" : ""} aria-label="Nach unten">${icon("chevron-down")}</button>
+                <button type="button" class="stop-btn danger" data-action="tour-stop-remove" data-index="${i}" aria-label="Entfernen">${icon("x")}</button>
               </li>`;
           }).join("")}
         </ol>
@@ -1082,8 +1093,8 @@
     if (payload.poiIds.length < 2) return renderTourEditor("Eine Tour braucht mindestens zwei Orte.");
     try {
       const saved = tourEditor.id
-        ? await api("PUT", `/api/tours/${tourEditor.id}`, payload)
-        : await api("POST", "/api/tours", payload);
+        ? await api("PUT", `${API}/tours/${tourEditor.id}`, payload)
+        : await api("POST", `${API}/tours`, payload);
       const isNew = !tourEditor.id;
       tours.set(saved.id, saved);
       endTourEditor();
@@ -1093,6 +1104,46 @@
       renderTourEditor(err.message);
     }
   }
+
+  // ---------- Stadt wechseln ----------
+  const btnCity = $("#btn-city");
+  function toggleCityMenu(open) {
+    const menu = $("#city-menu");
+    const show = open ?? menu.hidden;
+    menu.hidden = !show;
+    btnCity.setAttribute("aria-expanded", String(show));
+  }
+  btnCity.addEventListener("click", (e) => { e.stopPropagation(); toggleCityMenu(); });
+  document.addEventListener("click", (e) => { if (!e.target.closest(".brand-wrap")) toggleCityMenu(false); });
+
+  // ---------- Willkommen / Hilfe ----------
+  function showWelcome(show = true) {
+    $("#welcome-modal").hidden = !show;
+    if (!show) localStorage.setItem(storeKey("welcomed"), "1");
+  }
+  $("#btn-help").addEventListener("click", () => showWelcome(true));
+  if (!localStorage.getItem(storeKey("welcomed"))) showWelcome(true);
+
+  // ---------- Eigener Standort ----------
+  let locateMarker = null;
+  $("#btn-locate").addEventListener("click", async () => {
+    const btn = $("#btn-locate");
+    btn.classList.add("loading");
+    try {
+      const pos = await getPosition();
+      if (locateMarker) map.removeLayer(locateMarker);
+      locateMarker = L.marker(pos, {
+        icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [24, 24], iconAnchor: [12, 12] }),
+        zIndexOffset: 1000
+      }).addTo(map).bindTooltip("Du bist hier");
+      map.flyTo(pos, Math.max(map.getZoom(), 16), { duration: 0.8 });
+      if (map.distance(pos, L.latLng(city.center)) > 50000) toast(`Du bist gerade nicht in ${city.name}.`);
+    } catch (err) {
+      toast(err.message, "error");
+    } finally {
+      btn.classList.remove("loading");
+    }
+  });
 
   // ---------- Klicks (Popups, Modals, Hinweise) ----------
   document.addEventListener("click", (e) => {
@@ -1119,6 +1170,8 @@
         localStorage.setItem("stadtapp.routeMode", route.mode);
         calculateRoute({ fit: false });
       }
+    } else if (action === "close-welcome") {
+      showWelcome(false);
     } else if (action === "close-route") {
       hideRoute();
     } else if (action === "close-tours") {
@@ -1173,7 +1226,8 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    if (!modal.hidden) closeForm();
+    if (!$("#welcome-modal").hidden) showWelcome(false);
+    else if (!modal.hidden) closeForm();
     else if (state.picking) stopPicking();
     else if (!$("#filter-panel").hidden) setPanel("filter", false);
     else if (!$("#list-panel").hidden) setPanel("list", false);

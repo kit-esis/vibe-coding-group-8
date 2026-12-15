@@ -3,62 +3,178 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f2328">
-  <title>StadtApp – Stadt wählen</title>
+  <meta name="theme-color" content="#17191c">
+  <title>StadtApp – Entdecke deine Stadt neu</title>
+  <meta name="description" content="Orte, Geschichten und Touren in Bilbao, Karlsruhe und Heidelberg entdecken und teilen.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
+  <link rel="stylesheet" href="/vendor/inter/index.css">
   <style>
-    :root { --text: #1f2328; --muted: #6a737d; --border: #e6e8eb; }
+    :root {
+      --text: #17191c; --muted: #6b7280; --border: #e5e7eb;
+      --font: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
     * { box-sizing: border-box; }
+    html, body { margin: 0; }
     body {
-      margin: 0;
       min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: var(--font);
       color: var(--text);
-      background: linear-gradient(160deg, #f6f7f9 0%, #eef1f4 100%);
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(900px 500px at 10% -10%, rgba(200, 16, 46, 0.10), transparent 60%),
+        radial-gradient(800px 500px at 100% 0%, rgba(15, 123, 95, 0.10), transparent 60%),
+        radial-gradient(900px 600px at 50% 110%, rgba(164, 70, 43, 0.10), transparent 60%),
+        #f7f7f8;
     }
-    main { width: 100%; max-width: 760px; text-align: center; }
-    h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 4vw, 2.2rem); }
-    p.lead { margin: 0 0 28px; color: var(--muted); font-size: 1.05rem; }
-    .cities { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 56px 24px 48px; }
+    header { text-align: center; margin-bottom: 44px; }
+    .logo {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 8px 16px 8px 10px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.08);
+      font-weight: 700; font-size: 0.92rem; letter-spacing: 0.2px;
+    }
+    .logo span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: #17191c; font-size: 15px; }
+    h1 {
+      margin: 22px auto 14px;
+      max-width: 760px;
+      font-size: clamp(2.1rem, 5.4vw, 3.6rem);
+      line-height: 1.05;
+      font-weight: 800;
+      letter-spacing: -1.6px;
+    }
+    h1 em {
+      font-style: normal;
+      background: linear-gradient(90deg, #c8102e, #a4462b 50%, #0f7b5f);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .lead { margin: 0 auto; max-width: 600px; color: var(--muted); font-size: 1.12rem; line-height: 1.6; }
+
+    .cities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .city {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 10px;
-      padding: 22px;
-      border-radius: 18px;
-      background: #fff;
-      border: 1px solid var(--border);
-      text-decoration: none;
-      color: inherit;
-      text-align: left;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-      transition: transform .15s, box-shadow .15s, border-color .15s;
+      position: relative;
+      display: flex; flex-direction: column;
+      border-radius: 24px; overflow: hidden;
+      background: #fff; border: 1px solid var(--border);
+      color: inherit; text-decoration: none;
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 10px 30px -18px rgba(16, 24, 40, 0.35);
+      transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease);
     }
-    .city:hover, .city:focus-visible { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12); border-color: var(--c); outline: none; }
-    .city-icon { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; font-size: 28px; background: var(--c); }
-    .city h2 { margin: 4px 0 0; font-size: 1.35rem; }
-    .city p { margin: 0; color: var(--muted); line-height: 1.4; }
-    .city .go { margin-top: 6px; font-weight: 600; color: var(--c); }
+    .city:hover, .city:focus-visible {
+      transform: translateY(-6px);
+      box-shadow: 0 2px 6px rgba(16, 24, 40, 0.06), 0 28px 50px -20px color-mix(in srgb, var(--c) 55%, transparent);
+      outline: none;
+    }
+    .city-cover {
+      position: relative;
+      height: 170px;
+      display: grid; place-items: center;
+      background:
+        radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.25), transparent 55%),
+        linear-gradient(150deg, var(--c), var(--cd));
+      overflow: hidden;
+    }
+    .city-cover::before, .city-cover::after {
+      content: ""; position: absolute; border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.18);
+    }
+    .city-cover::before { width: 260px; height: 260px; right: -80px; bottom: -150px; }
+    .city-cover::after { width: 160px; height: 160px; left: -50px; top: -70px; }
+    .city-emoji {
+      position: relative; z-index: 1;
+      display: grid; place-items: center;
+      width: 84px; height: 84px; border-radius: 26px;
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 30px -10px rgba(0, 0, 0, 0.4);
+      font-size: 46px;
+      transition: transform 0.3s var(--ease);
+    }
+    .city:hover .city-emoji { transform: scale(1.08) rotate(-4deg); }
+    .city-country {
+      position: absolute; top: 14px; left: 14px; z-index: 1;
+      padding: 4px 10px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2); color: #fff;
+      font-size: 0.75rem; font-weight: 600; letter-spacing: 0.3px;
+      backdrop-filter: blur(6px);
+    }
+    .city-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .city h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
+    .city p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .chip {
+      padding: 4px 10px; border-radius: 999px;
+      background: color-mix(in srgb, var(--c) 10%, white);
+      color: color-mix(in srgb, var(--c) 85%, black);
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .go {
+      margin-top: auto; padding-top: 8px;
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 700; color: var(--c);
+    }
+    .go svg { width: 18px; height: 18px; transition: transform 0.2s var(--ease); }
+    .city:hover .go svg { transform: translateX(4px); }
+
+    .features {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px;
+      margin-top: 48px;
+    }
+    .feature {
+      display: flex; gap: 14px; align-items: flex-start;
+      padding: 18px; border-radius: 18px;
+      background: rgba(255, 255, 255, 0.7); border: 1px solid var(--border);
+    }
+    .feature span { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1); font-size: 20px; }
+    .feature b { display: block; margin-bottom: 3px; }
+    .feature div { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
+    footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 0.82rem; }
+
+    @media (max-width: 900px) {
+      .cities, .features { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
+      .city-cover { height: 130px; }
+      .wrap { padding-top: 36px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <main>
-    <h1>🗺️ StadtApp</h1>
-    <p class="lead">Welche Stadt möchtest du entdecken?</p>
-    <div class="cities">
+  <div class="wrap">
+    <header>
+      <div class="logo"><span>🗺️</span> StadtApp</div>
+      <h1>Entdecke deine Stadt <em>neu.</em></h1>
+      <p class="lead">Besondere Orte, ihre Geschichten und die Menschen dahinter – finde sie, teile deine eigenen und mach dich auf eine Tour.</p>
+    </header>
+
+    <main class="cities">
       <% cities.forEach(function (c) { %>
-        <a class="city" href="<%= c.path %>" style="--c: <%= c.color %>">
-          <span class="city-icon" aria-hidden="true"><%= c.icon %></span>
-          <h2><%= c.name %></h2>
-          <p><%= c.text %></p>
-          <span class="go">Karte öffnen →</span>
+        <a class="city" href="/<%= c.id %>" style="--c: <%= c.accent %>; --cd: <%= c.accentDark %>">
+          <div class="city-cover">
+            <span class="city-country"><%= c.country %></span>
+            <span class="city-emoji" aria-hidden="true"><%= c.icon %></span>
+          </div>
+          <div class="city-body">
+            <h2><%= c.name %></h2>
+            <p><%= c.tagline %></p>
+            <div class="chips">
+              <% c.highlights.forEach(function (h) { %><span class="chip"><%= h %></span><% }) %>
+            </div>
+            <span class="go">Karte öffnen
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </span>
+          </div>
         </a>
       <% }) %>
-    </div>
-  </main>
+    </main>
+
+    <section class="features" aria-label="Was du mit der StadtApp machen kannst">
+      <div class="feature"><span>🔎</span><div><b>Entdecken</b>Orte nach Kategorien filtern, suchen und in der Liste stöbern.</div></div>
+      <div class="feature"><span>📍</span><div><b>Teilen</b>Eigene Lieblingsorte mit ihrer Geschichte auf die Karte setzen.</div></div>
+      <div class="feature"><span>🧭</span><div><b>Losziehen</b>Route zum Ziel oder eine ganze Tour – zu Fuß, mit dem Rad oder Auto.</div></div>
+    </section>
+
+    <footer>StadtApp · WI 1 Assignment 2 · Kartendaten © OpenStreetMap-Mitwirkende</footer>
+  </div>
 </body>
 </html>
