@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/vendor/inter/index.css">
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/theme.css">
   <style>:root { --accent: <%= city.accent %>; --accent-dark: <%= city.accentDark %>; --accent-2: <%= city.accent2 %>; }</style>
 </head>
 <body class="map-page">
@@ -52,7 +53,7 @@
     </div>
 
     <nav class="nav-actions" aria-label="StadtApp">
-      <button type="button" id="btn-theme" class="btn btn-ghost" aria-pressed="false" title="Dark Mode aktivieren"><span aria-hidden="true">☾</span><span class="btn-label">Dark Mode</span></button>
+      <button type="button" id="btn-theme" data-theme-toggle class="btn btn-ghost" aria-pressed="false" title="Dark Mode aktivieren"><span aria-hidden="true">☾</span><span class="btn-label">Dark Mode</span></button>
       <%- include("partials/lang-switch") %>
       <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="<%= t('nav.listTitle') %>">
         <svg class="i"><use href="#i-list"/></svg><span class="btn-label"><%= t('nav.list') %></span>
@@ -272,6 +273,7 @@
     window.CITY_FORMS = <%- JSON.stringify(cityForms) %>;
   </script>
   <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/theme.js"></script>
   <script src="/js/app.js"></script>
 </body>
 </html>
