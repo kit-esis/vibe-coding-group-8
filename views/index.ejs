@@ -56,6 +56,7 @@
       <button type="button" id="btn-list" class="btn btn-ghost" aria-expanded="false" aria-controls="list-panel" title="<%= t('nav.listTitle') %>">
         <svg class="i"><use href="#i-list"/></svg><span class="btn-label"><%= t('nav.list') %></span>
       </button>
+      <button type="button" id="btn-lists" class="btn btn-ghost" aria-expanded="false" aria-controls="lists-panel" title="Meine Listen"><svg class="i"><use href="#i-list"/></svg><span class="btn-label">Meine Listen</span></button>
       <button type="button" id="btn-tours" class="btn btn-ghost" aria-expanded="false" aria-controls="tours-panel" title="<%= t('nav.tours') %>">
         <svg class="i"><use href="#i-route"/></svg><span class="btn-label"><%= t('nav.tours') %></span>
       </button>
@@ -124,6 +125,11 @@
       <p id="list-hidden-note" class="list-note" hidden></p>
     </section>
 
+    <section id="lists-panel" class="panel lists-panel" hidden aria-label="Meine Listen">
+      <header class="panel-header"><div><h2>Meine Listen</h2><span class="panel-sub">Eigene Orts-Sammlungen in <%= cityName(city) %></span></div><button type="button" class="icon-btn" data-action="close-lists" aria-label="<%= t('common.close') %>"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <form id="create-list-form" class="create-list-form"><input id="new-list-name" type="text" maxlength="80" placeholder="Name der neuen Liste" aria-label="Name der neuen Liste" required><button type="submit" class="btn btn-primary btn-sm">Erstellen</button></form>
+      <div class="lists-content"><select id="custom-list-select" aria-label="Liste auswählen"></select><div id="custom-list-items" class="custom-list-items"></div><button type="button" id="delete-custom-list" class="btn btn-ghost btn-sm">Liste löschen</button></div>
+    </section>
     <section id="tours-panel" class="panel tours-panel" hidden aria-label="<%= t('tours.title') %>">
       <header class="panel-header">
         <div>
