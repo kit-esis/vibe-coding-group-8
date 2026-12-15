@@ -24,7 +24,7 @@
   function updateProgress(){ $("progress").textContent=questions.filter(q=>document.querySelector('input[name="'+q.id+'"]:checked')).length+" / 8 beantwortet"; }
   function renderResults(data) {
     for(const group of ["usefulness","ease"]){const a=data[group];$(group+"-average").textContent=a.mean??"–";$(group+"-count").textContent=a.count+" Bewertungen";}
-    $("participant-status").textContent=data.participantCount+" von 3 Teilnehmergruppen mit gespeicherten Antworten.";
+    $("participant-status").textContent=data.participantCount+" Feedback-Einsendungen insgesamt.";
     $("question-averages").innerHTML=questions.map(q=>{const a=data.questions[q.id];return '<div class="question-average"><span>'+esc(q.text)+'</span><strong>'+(a.mean??"–")+' · n='+a.count+'</strong></div>';}).join("");
   }
   async function refresh(){try{const r=await fetch("/api/feedback");if(!r.ok)throw Error();renderResults(await r.json());}catch(e){$("save-status").textContent="Auswertung konnte nicht geladen werden.";}}
@@ -33,7 +33,7 @@
     e.preventDefault();const answers={};
     for(const q of questions){const checked=document.querySelector('input[name="'+q.id+'"]:checked');if(!checked){$("save-status").textContent="Bitte alle acht Aussagen bewerten.";document.querySelector('[data-question="'+q.id+'"]').scrollIntoView({behavior:"smooth",block:"center"});return;}answers[q.id]={score:Number(checked.value),reason:$("reason-"+q.id).value.trim()};}
     const button=$("save-button");button.disabled=true;$("save-status").textContent="Speichert …";
-    try{const response=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant:$("participant").value,answers,additional:$("additional").value})});const data=await response.json();if(!response.ok)throw Error(data.error||"Speichern fehlgeschlagen");$("save-status").textContent="Antworten gespeichert.";e.target.reset();updateProgress();await refresh();}
+    try{const response=await fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answers,additional:$("additional").value})});const data=await response.json();if(!response.ok)throw Error(data.error||"Speichern fehlgeschlagen");$("save-status").textContent="Antworten gespeichert.";e.target.reset();updateProgress();await refresh();}
     catch(err){$("save-status").textContent=err.message;}finally{button.disabled=false;}
   });
   renderQuestions();refresh();
