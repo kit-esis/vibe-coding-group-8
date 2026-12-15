@@ -41,6 +41,10 @@ app.use("/api/:city/geocode", requireCity, geocode.createRouter());
 // Admin-Authentifizierung: signiertes, zeitlich begrenztes HttpOnly-Cookie.
 const ADMIN_COOKIE = "stadtapp_admin";
 const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
+// Demo-Zugang: funktioniert auch ohne Portainer-/GitHub-Secrets.
+// Nur für unvertrauliche Demo-Daten verwenden; Werte sind im Quellcode sichtbar.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Admin123";
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "stadtapp-demo-session-secret-2026";
 const loginAttempts = new Map();
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)); const right = Buffer.from(String(b));
@@ -48,17 +52,17 @@ function safeEqual(a, b) {
 }
 function adminToken(expires) {
   const payload = String(expires);
-  const signature = crypto.createHmac("sha256", (process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD)).update(payload).digest("hex");
+  const signature = crypto.createHmac("sha256", ADMIN_SESSION_SECRET).update(payload).digest("hex");
   return payload + "." + signature;
 }
 function validAdmin(req) {
-  const password = process.env.ADMIN_PASSWORD;
+  const password = ADMIN_PASSWORD;
   if (!password) return false;
   const token = req.cookies?.[ADMIN_COOKIE] || "";
   const parts = token.split(".");
   const expires = parts[0] || "";
   if (!/^\d+$/.test(expires) || Number(expires) < Date.now()) return false;
-  const expected = crypto.createHmac("sha256", process.env.ADMIN_SESSION_SECRET || password).update(expires).digest("hex");
+  const expected = crypto.createHmac("sha256", ADMIN_SESSION_SECRET).update(expires).digest("hex");
   return safeEqual(parts[1] || "", expected);
 }
 function requireAdmin(req, res, next) {
