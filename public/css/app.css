@@ -1580,3 +1580,26 @@ body.map-page { position: relative; background: #e8eaed; }
 .custom-list-item:hover { background: var(--surface); }
 .custom-list-item input { width: 18px; height: 18px; accent-color: var(--accent); }
 @media (max-width: 720px) { .lists-panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 75%; } }
+
+/* ---------- Dark Mode ---------- */
+html[data-theme="dark"] {
+ color-scheme:dark; --text:#edf0f4; --text-2:#c3cad4; --muted:#9aa5b3;
+ --bg:#171a20; --surface:#222731; --surface-2:#2b323e; --border:#343d49;
+ --accent-soft:color-mix(in srgb,var(--accent) 22%,#222731);
+ --accent-ring:color-mix(in srgb,var(--accent) 38%,transparent);
+ --shadow-sm:0 1px 3px rgba(0,0,0,.35); --shadow:0 12px 32px rgba(0,0,0,.42);
+ --shadow-lg:0 24px 60px rgba(0,0,0,.58);
+}
+html[data-theme="dark"] body{color:var(--text);background:var(--bg)}
+html[data-theme="dark"] .navbar{background:rgba(23,26,32,.96)}
+html[data-theme="dark"] .badge{border-color:var(--bg)}
+html[data-theme="dark"] .search-wrap input,html[data-theme="dark"] input,html[data-theme="dark"] textarea,html[data-theme="dark"] select{color:var(--text)}
+html[data-theme="dark"] .search-wrap input::placeholder,html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#8994a3}
+html[data-theme="dark"] .leaflet-popup-content-wrapper,html[data-theme="dark"] .leaflet-popup-tip{background:#202630;color:var(--text)}
+html[data-theme="dark"] .leaflet-container a.leaflet-popup-close-button{color:var(--muted);background:rgba(32,38,48,.9)}
+html[data-theme="dark"] .cat-badge{color:color-mix(in srgb,var(--c,#8ca0ad) 45%,white);background:color-mix(in srgb,var(--c,#8ca0ad) 22%,#202630)}
+html[data-theme="dark"] .poi-popup .actions .icon-btn{background:#252c37}
+html[data-theme="dark"] .route-info .error{background:#482b2b;color:#ffc2bb}
+html[data-theme="dark"] .leaflet-control-attribution{color:#252a32}
+html[data-theme="dark"] .spinner{border-color:var(--surface-2);border-top-color:var(--accent)}
+html[data-theme="dark"] .modal-backdrop{background:rgba(0,0,0,.68)}
