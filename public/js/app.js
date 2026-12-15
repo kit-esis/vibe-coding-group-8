@@ -357,7 +357,7 @@
       form.elements.author.value = poi.author || "";
       form.elements.categoryId.value = categoryOf(poi).id;
     } else {
-      form.elements.categoryId.value = localStorage.getItem("stadtapp.lastCategory") || "sehenswuerdigkeit";
+      form.elements.categoryId.value = localStorage.getItem("stadtapp.lastCategory") || "sonstiges";
       if (!form.elements.categoryId.value) form.elements.categoryId.selectedIndex = 0;
       // Zuletzt verwendeten Namen vorschlagen
       form.elements.author.value = localStorage.getItem("stadtapp.author") || "";
@@ -565,10 +565,11 @@
     list: { panel: "#list-panel", button: "#btn-list" },
     filter: { panel: "#filter-panel", button: "#btn-filter" },
     route: { panel: "#route-panel" },
-    tours: { panel: "#tours-panel", button: "#btn-tours" }
+    tours: { panel: "#tours-panel", button: "#btn-tours" },
+    lists: { panel: "#lists-panel", button: "#btn-lists" }
   };
   // Fenster, die sich auch auf dem Desktop gegenseitig ersetzen (gleiche Bildschirmseite)
-  const panelGroups = [["list", "tours"], ["filter", "route"]];
+  const panelGroups = [["list", "tours", "lists"], ["filter", "route"]];
 
   function setPanel(name, open) {
     const cfg = panels[name];
@@ -650,6 +651,47 @@
   }
 
   $("#btn-list").addEventListener("click", () => setPanel("list"));
+
+  // Eigene Listen pro Stadt
+  let customLists = [];
+  let activeCustomListId = "";
+  const listSelect = $("#custom-list-select");
+  const listItems = $("#custom-list-items");
+  async function loadCustomLists(preferredId) {
+    try {
+      customLists = await api("GET", `${API}/lists`);
+      if (preferredId && customLists.some(item => item.id === preferredId)) activeCustomListId = preferredId;
+      else if (!customLists.some(item => item.id === activeCustomListId)) activeCustomListId = customLists[0]?.id || "";
+      listSelect.innerHTML = customLists.length ? customLists.map(item => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("") : '<option value="">Noch keine Liste vorhanden</option>';
+      listSelect.value = activeCustomListId; renderCustomListItems();
+    } catch (err) { toast("Listen konnten nicht geladen werden.", "error"); }
+  }
+  function renderCustomListItems() {
+    const list = customLists.find(item => item.id === activeCustomListId);
+    if (!list) { listItems.innerHTML = '<p class="muted">Erstelle zuerst eine Liste.</p>'; $("#delete-custom-list").disabled = true; return; }
+    $("#delete-custom-list").disabled = false;
+    listItems.innerHTML = sortedPois().map(poi => `<label class="custom-list-item"><input type="checkbox" data-poi-id="${escapeHtml(poi.id)}" ${list.poiIds.includes(poi.id) ? "checked" : ""}><span>${escapeHtml(categoryOf(poi).icon)} ${escapeHtml(poi.title)}</span></label>`).join("") || '<p class="muted">In dieser Stadt gibt es noch keine Orte.</p>';
+  }
+  $("#btn-lists").addEventListener("click", async () => { setPanel("lists"); await loadCustomLists(); });
+  listSelect.addEventListener("change", () => { activeCustomListId = listSelect.value; renderCustomListItems(); });
+  $("#create-list-form").addEventListener("submit", async e => {
+    e.preventDefault(); const input = $("#new-list-name"); const name = input.value.trim(); if (!name) return;
+    try { const created = await api("POST", `${API}/lists`, { name }); input.value = ""; await loadCustomLists(created.id); toast("Liste erstellt."); }
+    catch (err) { toast(err.message, "error"); }
+  });
+  listItems.addEventListener("change", async e => {
+    const checkbox = e.target.closest("input[data-poi-id]"); const list = customLists.find(item => item.id === activeCustomListId); if (!checkbox || !list) return;
+    const ids = new Set(list.poiIds); checkbox.checked ? ids.add(checkbox.dataset.poiId) : ids.delete(checkbox.dataset.poiId); checkbox.disabled = true;
+    try { Object.assign(list, await api("PUT", `${API}/lists/${list.id}`, { poiIds: [...ids] })); }
+    catch (err) { checkbox.checked = !checkbox.checked; toast(err.message, "error"); }
+    finally { checkbox.disabled = false; }
+  });
+  $("#delete-custom-list").addEventListener("click", async () => {
+    const list = customLists.find(item => item.id === activeCustomListId); if (!list || !confirm(`Liste "${list.name}" löschen?`)) return;
+    try { await api("DELETE", `${API}/lists/${list.id}`); activeCustomListId = ""; await loadCustomLists(); toast("Liste gelöscht."); }
+    catch (err) { toast(err.message, "error"); }
+  });
+
 
   // ---------- Suche ----------
   const searchInput = $("#search-input");
