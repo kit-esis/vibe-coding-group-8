@@ -35,7 +35,8 @@
   }
 
   // ---------- Karte ----------
-  const map = L.map("map", { center: city.center, zoom: city.zoom, zoomControl: true });
+  const map = L.map("map", { center: city.center, zoom: city.zoom, zoomControl: false });
+  L.control.zoom({ position: "bottomright" }).addTo(map);
 
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -622,6 +623,27 @@
     if (!e.target.closest(".search-wrap")) hideSearchResults();
   });
 
+  // Kartenausschnitt anpassen, ohne dass offene Fenster etwas verdecken
+  function fitToBounds(bounds, maxZoom = 17) {
+    const pad = { paddingTopLeft: [40, 40], paddingBottomRight: [40, 40], maxZoom };
+    const mapRect = $("#map").getBoundingClientRect();
+    for (const sel of ["#list-panel", "#tours-panel", "#route-panel", "#filter-panel"]) {
+      const el = $(sel);
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (isMobile()) {
+        pad.paddingBottomRight[1] = Math.max(pad.paddingBottomRight[1], mapRect.bottom - r.top + 20);
+      } else if (r.left - mapRect.left < mapRect.width / 2) {
+        pad.paddingTopLeft[0] = Math.max(pad.paddingTopLeft[0], r.right - mapRect.left + 30);
+      } else if (sel === "#route-panel") {
+        pad.paddingBottomRight[1] = Math.max(pad.paddingBottomRight[1], mapRect.bottom - r.top + 20);
+      } else {
+        pad.paddingBottomRight[0] = Math.max(pad.paddingBottomRight[0], mapRect.right - r.left + 30);
+      }
+    }
+    map.fitBounds(bounds, pad);
+  }
+
   // ---------- Formatierung ----------
   function formatDistance(m) {
     return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString("de-DE", { maximumFractionDigits: 1 })} km`;
@@ -706,7 +728,7 @@
         title: "Dein Standort",
         zIndexOffset: 1000
       }).addTo(map).bindTooltip("Dein Standort");
-      if (fit) map.fitBounds(route.line.getBounds(), { padding: [40, 40] });
+      if (fit) fitToBounds(route.line.getBounds());
 
       const far = map.distance(route.origin, L.latLng(city.center)) > 50000;
       setRouteInfo(`
@@ -875,9 +897,9 @@
         </ol>
       </div>
       <div class="tour-footer">
-        <button type="button" class="btn btn-ghost" data-action="tour-back">← Alle Touren</button>
-        <button type="button" class="btn btn-ghost" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">Bearbeiten</button>
-        <button type="button" class="btn btn-danger" data-action="tour-delete" data-id="${escapeHtml(tour.id)}">Löschen</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-back" style="margin-right:auto">← Alle Touren</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">Bearbeiten</button>
+        <button type="button" class="btn btn-danger btn-sm" data-action="tour-delete" data-id="${escapeHtml(tour.id)}">Löschen</button>
       </div>`;
   }
 
@@ -898,7 +920,7 @@
         .addTo(tourView.layer);
     });
     if (stops.length && fit) {
-      map.fitBounds(L.latLngBounds(stops.map((p) => [p.lat, p.lng])), { padding: [60, 60], maxZoom: 16 });
+      fitToBounds(L.latLngBounds(stops.map((p) => [p.lat, p.lng])), 16);
     }
     if (stops.length < 2) return renderTourDetail(tour);
 
@@ -907,8 +929,9 @@
       const result = await fetchRoute(tour.mode, stops.map((p) => L.latLng(p.lat, p.lng)));
       if (requestId !== tourView.request) return;
       tourView.result = result;
-      L.polyline(result.path, { color: "#b30d2b", weight: 5, opacity: 0.8 }).addTo(tourView.layer);
+      const line = L.polyline(result.path, { color: "#b30d2b", weight: 5, opacity: 0.8 }).addTo(tourView.layer);
       renderTourDetail(tour);
+      if (fit) fitToBounds(line.getBounds(), 16);
     } catch (err) {
       if (requestId !== tourView.request) return;
       renderTourDetail(tour, "error");
