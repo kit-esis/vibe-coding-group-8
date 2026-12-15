@@ -901,8 +901,8 @@ button { font-family: inherit; }
     animation: sheet-up 0.25s var(--ease);
   }
   .list-panel, .tours-panel { height: 58%; }
-  /* Bei geöffneter Tour bleibt mehr Kartenfläche sichtbar; Details scrollen innen. */
-  .tours-panel:has(.tour-footer) { height: min(36dvh, 340px); max-height: 42dvh; }
+  /* Tourdetails bleiben kompakt, damit der Kartenausschnitt groß bleibt. */
+  .tours-panel:has(.tour-footer) { height: min(30dvh, 270px); max-height: 34dvh; min-height: 190px; }
   .tours-panel:has(.tour-footer) .panel-header { flex: 0 0 auto; padding-top: 16px; }
   .tours-panel:has(.tour-footer) .tours-body { min-height: 0; overscroll-behavior: contain; }
   .tours-panel:has(.tour-footer) .tour-section { padding: 10px 16px; }
