@@ -233,7 +233,32 @@
       .city-cover { height: 130px; }
       .wrap { padding-top: 36px; }
     }
-    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    @view-transition { navigation: auto; }
+    /* Einblenden beim Laden und beim Scrollen */
+    header > * { animation: rise 0.7s var(--ease) both; }
+    header > :nth-child(2) { animation-delay: 0.06s; }
+    header > :nth-child(3) { animation-delay: 0.12s; }
+    header > :nth-child(4) { animation-delay: 0.18s; }
+    .city { animation: rise 0.7s var(--ease) backwards; animation-delay: calc(0.2s + var(--i, 0) * 0.09s); }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.7s var(--ease), transform 0.7s var(--ease); }
+    .reveal.in { opacity: 1; transform: none; }
+    .feature { transition: transform 0.25s var(--ease), box-shadow 0.25s var(--ease), background 0.25s; }
+    .feature:hover { transform: translateY(-3px); background: #fff; box-shadow: 0 14px 30px -18px rgba(16, 24, 40, 0.35); }
+    .feature span { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .feature:hover span { transform: scale(1.12) rotate(-8deg); }
+    .construct li { transition: transform 0.2s var(--ease), background 0.2s; }
+    .construct li:hover { transform: translateX(4px); background: #f0f1f3; }
+    .city-cover img { opacity: 0; transition: opacity 0.6s ease, transform 0.6s var(--ease); }
+    .city-cover img.loaded { opacity: 1; }
+    h1 em { background-size: 200% 100%; animation: shimmer 6s ease-in-out infinite alternate; }
+    @keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes shimmer { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+      .reveal { opacity: 1; transform: none; }
+      .city-cover img { opacity: 1; }
+      @view-transition { navigation: none; }
+    }
   </style>
 </head>
 <body>
@@ -247,11 +272,11 @@
     </header>
 
     <main class="cities">
-      <% cities.forEach(function (c) { %>
-        <a class="city" href="/<%= c.id %>" style="--c: <%= c.accent %>; --cd: <%= c.accentDark %>">
+      <% cities.forEach(function (c, i) { %>
+        <a class="city" href="/<%= c.id %>" style="--c: <%= c.accent %>; --cd: <%= c.accentDark %>; --i: <%= i %>">
           <div class="city-cover-wrap">
             <div class="city-cover">
-              <img src="<%= c.photo.url %>" alt="<%= cityName(c) %>" loading="lazy" referrerpolicy="no-referrer">
+              <img onload="this.classList.add('loaded')" src="<%= c.photo.url %>" alt="<%= cityName(c) %>" loading="lazy" referrerpolicy="no-referrer">
               <span class="city-country"><%= t("city." + c.id + ".country") %></span>
               <span class="credit"><%= t("home.photo") %>: <%= c.photo.author %> · <%= c.photo.license %></span>
             </div>
@@ -271,13 +296,13 @@
       <% }) %>
     </main>
 
-    <section class="features" aria-label="StadtApp">
+    <section class="features reveal" aria-label="StadtApp">
       <div class="feature"><span>🔎</span><div><b><%= t("home.f1t") %></b><%= t("home.f1") %></div></div>
       <div class="feature"><span>📍</span><div><b><%= t("home.f2t") %></b><%= t("home.f2") %></div></div>
       <div class="feature"><span>🧭</span><div><b><%= t("home.f3t") %></b><%= t("home.f3") %></div></div>
     </section>
 
-    <section class="fragen" id="fragen" aria-labelledby="fragen-title">
+    <section class="fragen reveal" id="fragen" aria-labelledby="fragen-title">
       <div class="fragen-head">
         <span class="eyebrow"><%= t("home.fragenEyebrow") %></span>
         <h2 id="fragen-title"><%= t("home.fragenTitle") %></h2>
@@ -325,5 +350,17 @@
       <% cities.forEach(function (c, i) { %><a href="<%= c.photo.source %>" target="_blank" rel="noopener"><%= cityName(c) %> – <%= c.photo.author %> (<%= c.photo.license %>)</a><%= i < cities.length - 1 ? " · " : "" %><% }) %>
     </footer>
   </div>
+  <script>
+    (function () {
+      // Bilder aus dem Cache sind schon geladen, bevor onload greift
+      document.querySelectorAll(".city-cover img").forEach(function (img) { if (img.complete && img.naturalWidth) img.classList.add("loaded"); });
+      var items = document.querySelectorAll(".reveal");
+      if (!("IntersectionObserver" in window)) { items.forEach(function (el) { el.classList.add("in"); }); return; }
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } });
+      }, { threshold: 0.12 });
+      items.forEach(function (el) { io.observe(el); });
+    })();
+  </script>
 </body>
 </html>

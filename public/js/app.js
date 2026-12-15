@@ -17,6 +17,28 @@
   const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const spinner = (text) => `<div class="loading-line"><span class="spinner"></span>${escapeHtml(text)}</div>`;
   const $ = (sel) => document.querySelector(sel);
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canHover = window.matchMedia("(hover: hover)").matches;
+
+  // Ein- und Ausblenden mit kurzer Animation (CSS-Klasse .closing)
+  function showEl(el) {
+    el._closeId = (el._closeId || 0) + 1;
+    el.classList.remove("closing");
+    el.hidden = false;
+  }
+  function hideEl(el, onHidden) {
+    if (!el || el.hidden || el.classList.contains("closing")) return;
+    if (reduceMotion) { el.hidden = true; onHidden?.(); return; }
+    const id = (el._closeId = (el._closeId || 0) + 1);
+    el.classList.add("closing");
+    setTimeout(() => {
+      if (el._closeId !== id) return;
+      el.classList.remove("closing");
+      el.hidden = true;
+      onHidden?.();
+    }, 180);
+  }
+  const isShown = (el) => el && !el.hidden && !el.classList.contains("closing");
 
   function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -41,19 +63,72 @@
     const el = $("#toast");
     el.textContent = message;
     el.className = "toast" + (type === "error" ? " error" : "");
-    el.hidden = false;
+    showEl(el);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+    toastTimer = setTimeout(() => hideEl(el), 3200);
   }
 
   // ---------- Karte ----------
   const map = L.map("map", { center: city.center, zoom: city.zoom, zoomControl: false });
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + t("map.contributors")
-  }).addTo(map);
+  // Kartenstile: alle basieren auf OpenStreetMap-Daten (Satellit: Esri-Luftbilder)
+  const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + t("map.contributors");
+  const BASEMAPS = {
+    light: {
+      url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+      options: { subdomains: "abcd", maxZoom: 19, attribution: OSM_ATTR + ' &copy; <a href="https://carto.com/attributions">CARTO</a>' }
+    },
+    osm: {
+      url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      options: { maxZoom: 19, attribution: OSM_ATTR }
+    },
+    satellite: {
+      url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      options: { maxZoom: 19, attribution: "&copy; Esri, Maxar, Earthstar Geographics · " + OSM_ATTR }
+    }
+  };
+  let baseLayer = null;
+  function setBasemap(name) {
+    if (!BASEMAPS[name]) name = "light";
+    if (baseLayer) map.removeLayer(baseLayer);
+    baseLayer = L.tileLayer(BASEMAPS[name].url, BASEMAPS[name].options).addTo(map);
+    baseLayer.bringToBack();
+    $("#map").dataset.basemap = name;
+    localStorage.setItem("stadtapp.basemap", name);
+    document.querySelectorAll(".layer-option").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.basemap === name)));
+  }
+  // Vorschaubild: die Kachel über dem Stadtzentrum
+  function basemapThumb(name, z = 14) {
+    const [lat, lng] = city.center;
+    const n = 2 ** z;
+    const x = Math.floor(((lng + 180) / 360) * n);
+    const rad = (lat * Math.PI) / 180;
+    const y = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
+    return L.Util.template(BASEMAPS[name].url, { s: "a", z, x, y, r: "" });
+  }
+  document.querySelectorAll(".layer-option").forEach((b) => {
+    b.querySelector("img").src = basemapThumb(b.dataset.basemap);
+  });
+  setBasemap(localStorage.getItem("stadtapp.basemap") || "light");
+
+  const layerMenu = $("#layer-menu");
+  $("#btn-layers").addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (isShown(layerMenu)) hideEl(layerMenu);
+    else showEl(layerMenu);
+    $("#btn-layers").setAttribute("aria-expanded", String(isShown(layerMenu)));
+  });
+  layerMenu.addEventListener("click", (e) => {
+    const opt = e.target.closest(".layer-option");
+    if (!opt) return;
+    setBasemap(opt.dataset.basemap);
+    setTimeout(() => hideEl(layerMenu), 120);
+    $("#btn-layers").setAttribute("aria-expanded", "false");
+  });
+  document.addEventListener("click", (e) => {
+    if (isShown(layerMenu) && !e.target.closest("#layer-menu")) { hideEl(layerMenu); $("#btn-layers").setAttribute("aria-expanded", "false"); }
+  });
 
   window.addEventListener("resize", () => map.invalidateSize());
 
@@ -125,8 +200,17 @@
     marker.options.title = poi.title;
     marker.setIcon(categoryIcon(categoryOf(poi)));
     marker.bindPopup(popupHtml(poi), { maxWidth: 300 });
+    if (canHover) {
+      marker.unbindTooltip();
+      marker.bindTooltip(escapeHtml(poi.title), { direction: "top", offset: [0, -44], className: "pin-tip", opacity: 1 });
+    }
     if (!marker.tourClickBound) {
       marker.tourClickBound = true;
+      // Ausgewählter Marker und Listeneintrag heben sich gegenseitig hervor
+      marker.on("popupopen", () => { marker.getElement()?.classList.add("is-active"); marker.closeTooltip(); });
+      marker.on("popupclose", () => marker.getElement()?.classList.remove("is-active"));
+      marker.on("mouseover", () => highlightListItem(poi.id, true));
+      marker.on("mouseout", () => highlightListItem(poi.id, false));
       marker.on("click", () => {
         // Während eine Tour bearbeitet wird, fügt ein Klick den Ort zur Tour hinzu
         if (tourEditor.active) {
@@ -171,7 +255,9 @@
         .sort((a, b) => (a.id === "sonstiges") - (b.id === "sonstiges"))
         .forEach((c) => state.categories.set(c.id, c));
       fillCategorySelect();
-      pois.forEach(renderPoi);
+      pois.forEach((p) => renderPoi(p));
+      // Marker nacheinander „herunterfallen“ lassen
+      [...state.markers.values()].forEach((m, i) => m.getElement()?.style.setProperty("--d", `${Math.min(i * 40, 800)}ms`));
       state.loaded = true;
       applyFilter();
     } catch (err) {
@@ -270,12 +356,12 @@
       prefillAddress(latlng);
     }
 
-    modal.hidden = false;
+    showEl(modal);
     setTimeout(() => form.elements.title.focus(), 50);
   }
 
   function closeForm() {
-    modal.hidden = true;
+    hideEl(modal);
     addressRequest++;
     if (state.tempMarker) {
       map.removeLayer(state.tempMarker);
@@ -334,9 +420,9 @@
     return new Promise((resolve) => {
       const el = $("#confirm-modal");
       $("#confirm-text").textContent = text;
-      el.hidden = false;
+      showEl(el);
       const done = (answer) => {
-        el.hidden = true;
+        hideEl(el);
         el.removeEventListener("click", onClick);
         document.removeEventListener("keydown", onKey);
         resolve(answer);
@@ -391,7 +477,49 @@
     document.dispatchEvent(new CustomEvent("stadtapp:filter"));
   }
 
+  // Schnellfilter-Chips oben auf der Karte (nur Kategorien mit Orten)
+  function renderChips() {
+    const bar = $("#cat-chips");
+    if (!bar) return;
+    const counts = {};
+    for (const poi of state.pois.values()) counts[categoryOf(poi).id] = (counts[categoryOf(poi).id] || 0) + 1;
+    const used = [...state.categories.values()].filter((c) => counts[c.id]);
+    const show = used.length >= 2;
+    bar.hidden = !show;
+    $(".map-wrap").classList.toggle("has-chips", show);
+    if (!show) return;
+    const filtered = used.some((c) => state.hiddenCategories.has(c.id));
+    bar.innerHTML = `
+      <button type="button" class="chip chip-all${filtered ? "" : " on"}" data-chip="all" aria-pressed="${!filtered}">${t("chips.all")}<span class="chip-count">${state.pois.size}</span></button>
+      ${used.map((c) => {
+        const on = filtered && !state.hiddenCategories.has(c.id);
+        return `<button type="button" class="chip${on ? " on" : ""}${filtered && !on ? " off" : ""}" data-chip="${escapeHtml(c.id)}" style="--c:${escapeHtml(c.color)}" aria-pressed="${on}">
+          <span aria-hidden="true">${escapeHtml(c.icon)}</span>${escapeHtml(catName(c))}<span class="chip-count">${counts[c.id]}</span></button>`;
+      }).join("")}`;
+  }
+
+  $("#cat-chips")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-chip]");
+    if (!chip) return;
+    const id = chip.dataset.chip;
+    const all = [...state.categories.keys()];
+    const filtered = all.some((c) => state.hiddenCategories.has(c));
+    if (id === "all") state.hiddenCategories.clear();
+    else if (!filtered) {
+      // Erster Klick: nur diese Kategorie zeigen
+      all.forEach((c) => { if (c !== id) state.hiddenCategories.add(c); });
+    } else {
+      if (state.hiddenCategories.has(id)) state.hiddenCategories.delete(id);
+      else state.hiddenCategories.add(id);
+      const visible = all.filter((c) => !state.hiddenCategories.has(c));
+      if (visible.length === 0) state.hiddenCategories.clear();
+    }
+    saveHiddenCategories();
+    applyFilter();
+  });
+
   function renderFilterList() {
+    renderChips();
     const list = $("#filter-list");
     if (!list) return;
     const counts = {};
@@ -435,13 +563,14 @@
   function setPanel(name, open) {
     const cfg = panels[name];
     const panel = $(cfg.panel);
-    const show = open ?? panel.hidden;
+    const show = open ?? !isShown(panel);
     // Auf dem Smartphone immer nur ein Fenster gleichzeitig
     if (show) {
       const others = isMobile() ? Object.keys(panels) : (panelGroups.find((g) => g.includes(name)) || []);
-      for (const other of others) if (other !== name && !$(panels[other].panel).hidden) closePanel(other);
+      for (const other of others) if (other !== name && isShown($(panels[other].panel))) closePanel(other);
     }
-    panel.hidden = !show;
+    if (show) showEl(panel);
+    else hideEl(panel);
     const btn = $(cfg.button);
     if (btn) {
       btn.setAttribute("aria-expanded", String(show));
@@ -651,7 +780,7 @@
     const mapRect = $("#map").getBoundingClientRect();
     for (const sel of ["#list-panel", "#tours-panel", "#route-panel", "#filter-panel"]) {
       const el = $(sel);
-      if (!el || el.hidden) continue;
+      if (!isShown(el)) continue;
       const r = el.getBoundingClientRect();
       if (isMobile()) {
         pad.paddingBottomRight[1] = Math.max(pad.paddingBottomRight[1], mapRect.bottom - r.top + 20);
@@ -665,6 +794,53 @@
     }
     map.fitBounds(bounds, pad);
   }
+
+  // Linie „zeichnet“ sich vom Start zum Ziel (nachdem die Karte fertig gezoomt hat)
+  function drawLines(lines, waitForMove) {
+    if (reduceMotion) return;
+    const paths = lines.map((l) => l.getElement && l.getElement()).filter(Boolean);
+    paths.forEach((p) => { p.style.opacity = "0"; });
+    let started = false;
+    const start = () => {
+      if (started) return;
+      started = true;
+      for (const p of paths) {
+        const len = p.getTotalLength();
+        p.style.transition = "none";
+        p.style.strokeDasharray = `${len} ${len}`;
+        p.style.strokeDashoffset = String(len);
+        p.style.opacity = "";
+        p.getBoundingClientRect();
+        p.style.transition = "stroke-dashoffset 0.9s cubic-bezier(0.45, 0, 0.2, 1)";
+        p.style.strokeDashoffset = "0";
+        setTimeout(() => { p.style.strokeDasharray = ""; p.style.strokeDashoffset = ""; p.style.transition = ""; }, 950);
+      }
+    };
+    if (waitForMove) { map.once("moveend", start); setTimeout(start, 900); }
+    else start();
+  }
+
+  function highlightListItem(id, on) {
+    const item = document.querySelector(`.poi-list-item[data-id="${CSS.escape(id)}"]`);
+    if (!item) return;
+    item.classList.toggle("is-hot", on);
+    if (on && isShown($("#list-panel"))) item.scrollIntoView({ block: "nearest", behavior: reduceMotion ? "auto" : "smooth" });
+  }
+  function highlightMarker(id, on) {
+    state.markers.get(id)?.getElement()?.classList.toggle("is-hot", on);
+  }
+  ["#poi-list", "#search-results"].forEach((sel) => {
+    const list = $(sel);
+    if (!list) return;
+    list.addEventListener("mouseover", (e) => {
+      const item = e.target.closest("[data-id]");
+      if (item && state.markers.has(item.dataset.id)) highlightMarker(item.dataset.id, true);
+    });
+    list.addEventListener("mouseout", (e) => {
+      const item = e.target.closest("[data-id]");
+      if (item && state.markers.has(item.dataset.id)) highlightMarker(item.dataset.id, false);
+    });
+  });
 
   // ---------- Formatierung ----------
   function formatDistance(m) {
@@ -727,8 +903,10 @@
 
   function clearRouteLayers() {
     if (route.line) map.removeLayer(route.line);
+    if (route.casing) map.removeLayer(route.casing);
     if (route.meMarker) map.removeLayer(route.meMarker);
     route.line = null;
+    route.casing = null;
     route.meMarker = null;
   }
 
@@ -744,7 +922,9 @@
       if (requestId !== route.request) return;
 
       clearRouteLayers();
-      route.line = L.polyline(result.path, { color: "#1a73e8", weight: 6, opacity: 0.85 }).addTo(map);
+      route.casing = L.polyline(result.path, { color: "#fff", weight: 10, opacity: 0.95, interactive: false }).addTo(map);
+      route.line = L.polyline(result.path, { color: "#1a73e8", weight: 6, opacity: 0.95, interactive: false }).addTo(map);
+      drawLines([route.casing, route.line], fit);
       route.meMarker = L.marker(route.origin, {
         icon: L.divIcon({ className: "", html: '<div class="me-dot"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
         title: t("geo.you"),
@@ -769,7 +949,7 @@
     map.closePopup();
     hideTour();
     if (tourEditor.active) cancelTourEditor();
-    if (!$("#tours-panel").hidden && !isMobile()) renderTourList();
+    if (isShown($("#tours-panel")) && !isMobile()) renderTourList();
     route.dest = dest;
     route.origin = null; // Standort bei jeder neuen Route neu bestimmen
     clearRouteLayers();
@@ -812,7 +992,7 @@
       tours.clear();
       list.forEach((tr) => tours.set(tr.id, tr));
       if (tourView.id && !tours.has(tourView.id)) hideTour();
-      if (!$("#tours-panel").hidden && !tourEditor.active) {
+      if (isShown($("#tours-panel")) && !tourEditor.active) {
         tourView.id ? showTour(tourView.id, { fit: false }) : renderTourList();
       }
     } catch (err) {
@@ -846,7 +1026,7 @@
   }
 
   $("#btn-tours").addEventListener("click", () => {
-    if ($("#tours-panel").hidden) openToursPanel();
+    if (!isShown($("#tours-panel"))) openToursPanel();
     else closeToursPanel();
   });
 
@@ -953,7 +1133,10 @@
       const result = await fetchRoute(tour.mode, stops.map((p) => L.latLng(p.lat, p.lng)));
       if (requestId !== tourView.request) return;
       tourView.result = result;
-      const line = L.polyline(result.path, { color: "#b30d2b", weight: 5, opacity: 0.8 }).addTo(tourView.layer);
+      const accent = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || "#c8102e";
+      const casing = L.polyline(result.path, { color: "#fff", weight: 9, opacity: 0.95, interactive: false }).addTo(tourView.layer);
+      const line = L.polyline(result.path, { color: accent, weight: 5, opacity: 0.9, interactive: false }).addTo(tourView.layer);
+      drawLines([casing, line], fit);
       renderTourDetail(tour);
       if (fit) fitToBounds(line.getBounds(), 16);
     } catch (err) {
@@ -1132,7 +1315,8 @@
 
   // ---------- Willkommen / Hilfe ----------
   function showWelcome(show = true) {
-    $("#welcome-modal").hidden = !show;
+    if (show) showEl($("#welcome-modal"));
+    else hideEl($("#welcome-modal"));
     if (!show) localStorage.setItem(storeKey("welcomed"), "1");
   }
   $("#btn-help").addEventListener("click", () => showWelcome(true));
@@ -1239,14 +1423,60 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || "");
+    if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+      return;
+    }
     if (e.key !== "Escape") return;
-    if (!$("#welcome-modal").hidden) showWelcome(false);
-    else if (!modal.hidden) closeForm();
+    if (isShown(layerMenu)) { hideEl(layerMenu); return; }
+    if (isShown($("#welcome-modal"))) showWelcome(false);
+    else if (isShown(modal)) closeForm();
     else if (state.picking) stopPicking();
-    else if (!$("#filter-panel").hidden) setPanel("filter", false);
-    else if (!$("#list-panel").hidden) setPanel("list", false);
-    else if (!$("#tours-panel").hidden && !tourEditor.active) closeToursPanel();
+    else if (isShown($("#filter-panel"))) setPanel("filter", false);
+    else if (isShown($("#list-panel"))) setPanel("list", false);
+    else if (isShown($("#tours-panel")) && !tourEditor.active) closeToursPanel();
   });
+
+  // Auf dem Handy: Fenster am Kopf nach unten wischen zum Schließen
+  for (const [name, cfg] of Object.entries(panels)) {
+    const panel = $(cfg.panel);
+    const header = panel?.querySelector(".panel-header");
+    if (!header) continue;
+    let startY = null;
+    let dy = 0;
+    header.addEventListener("pointerdown", (e) => {
+      if (!isMobile() || e.target.closest("button, a, input, select")) return;
+      startY = e.clientY;
+      dy = 0;
+      panel.style.transition = "none";
+      header.setPointerCapture(e.pointerId);
+    });
+    header.addEventListener("pointermove", (e) => {
+      if (startY === null) return;
+      dy = Math.max(0, e.clientY - startY);
+      panel.style.transform = `translateY(${dy}px)`;
+    });
+    const end = () => {
+      if (startY === null) return;
+      startY = null;
+      if (dy > 80) {
+        panel.style.setProperty("--drag", `${dy}px`);
+        panel.style.transform = "";
+        panel.style.transition = "";
+        closePanel(name);
+        setTimeout(() => panel.style.removeProperty("--drag"), 250);
+      } else {
+        panel.style.transition = "transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1)";
+        panel.style.transform = "";
+        setTimeout(() => { panel.style.transition = ""; }, 220);
+      }
+    };
+    header.addEventListener("pointerup", end);
+    header.addEventListener("pointercancel", end);
+  }
 
   loadPois().then(reloadTours);
 

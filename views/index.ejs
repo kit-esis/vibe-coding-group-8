@@ -74,7 +74,18 @@
   <main class="map-wrap">
     <div id="map" aria-label="<%= cityName(city) %>"></div>
 
+    <div id="cat-chips" class="cat-chips" role="toolbar" aria-label="<%= t('chips.label') %>" hidden></div>
+
     <div class="map-fabs">
+      <button type="button" class="fab" id="btn-layers" title="<%= t('map.layers') %>" aria-label="<%= t('map.layers') %>" aria-haspopup="true" aria-expanded="false" aria-controls="layer-menu"><svg class="i"><use href="#i-layers"/></svg></button>
+      <div id="layer-menu" class="layer-menu" role="group" aria-label="<%= t('map.layers') %>" hidden>
+        <% [["light", "map.light"], ["osm", "map.osm"], ["satellite", "map.satellite"]].forEach(function (o) { %>
+          <button type="button" class="layer-option" data-basemap="<%= o[0] %>" aria-pressed="false">
+            <img alt="" loading="lazy" referrerpolicy="no-referrer" width="64" height="64">
+            <span><%= t(o[1]) %></span>
+          </button>
+        <% }) %>
+      </div>
       <button type="button" class="fab" id="btn-locate" title="<%= t('fab.locate') %>" aria-label="<%= t('fab.locate') %>"><svg class="i"><use href="#i-locate"/></svg></button>
       <button type="button" class="fab" id="btn-help" title="<%= t('fab.help') %>" aria-label="<%= t('fab.help') %>"><svg class="i"><use href="#i-help"/></svg></button>
     </div>
