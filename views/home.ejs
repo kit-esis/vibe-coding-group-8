@@ -8,6 +8,8 @@
   <meta name="description" content="Orte, Geschichten und Touren in Bilbao, Karlsruhe und Heidelberg entdecken und teilen.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗺️</text></svg>">
   <link rel="stylesheet" href="/vendor/inter/index.css">
+  <link rel="stylesheet" href="/css/theme.css">
+  <script src="/js/theme.js"></script>
   <style>
     :root {
       --text: #17191c; --muted: #6b7280; --border: #e5e7eb;
@@ -271,7 +273,7 @@
   </style>
 </head>
 <body>
-  <div class="topbar"><%- include("partials/lang-switch") %></div>
+  <div class="topbar" style="display:flex;align-items:center;gap:8px"><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span>Dark Mode</span></button><%- include("partials/lang-switch") %></div>
   <div class="wrap">
     <header>
       <div class="logo"><span>🗺️</span> StadtApp</div>

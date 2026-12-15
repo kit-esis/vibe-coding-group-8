@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#b30d2b"><title>Feedback · StadtApp</title>
-  <link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/css/feedback.css">
+  <link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/css/feedback.css"><link rel="stylesheet" href="/css/theme.css">
+  <script src="/js/theme.js"></script>
 </head>
 <body class="feedback-page">
   <header class="navbar">
     <a class="brand" href="/"><span class="brand-logo" aria-hidden="true">🏙️</span><span class="brand-name">StadtApp</span></a>
     <div class="feedback-nav-title">Evaluation &amp; Feedback</div>
-    <nav class="nav-actions"><a class="btn btn-ghost" href="/<%= city.id %>">← Zur Karte</a></nav>
+    <nav class="nav-actions"><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false"><span class="theme-toggle-icon" aria-hidden="true">☾</span><span>Dark Mode</span></button><a class="btn btn-ghost" href="/<%= city.id %>">← Zur Karte</a></nav>
   </header>
   <main class="feedback-shell">
     <section class="feedback-intro">
