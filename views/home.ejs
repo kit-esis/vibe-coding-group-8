@@ -52,6 +52,13 @@
     }
     .lead { margin: 0 auto; max-width: 600px; color: var(--muted); font-size: 1.12rem; line-height: 1.6; }
 
+    .to-fragen {
+      display: inline-block; margin-top: 18px; padding: 8px 14px; border-radius: 999px;
+      color: var(--text); background: #fff; border: 1px solid var(--border);
+      text-decoration: none; font-weight: 600; font-size: 0.88rem;
+    }
+    .to-fragen:hover { border-color: #c9cdd3; }
+    html { scroll-behavior: smooth; }
     .cities { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
     .city {
       position: relative;
@@ -69,37 +76,48 @@
     }
     .city-cover {
       position: relative;
-      height: 170px;
-      display: grid; place-items: center;
-      background:
-        radial-gradient(120% 100% at 100% 0%, rgba(255, 255, 255, 0.25), transparent 55%),
-        linear-gradient(150deg, var(--c), var(--cd));
+      height: 210px;
       overflow: hidden;
+      background: linear-gradient(150deg, var(--c), var(--cd));
     }
-    .city-cover::before, .city-cover::after {
-      content: ""; position: absolute; border-radius: 50%;
-      border: 1.5px solid rgba(255, 255, 255, 0.18);
+    .city-cover img {
+      position: absolute; inset: 0;
+      width: 100%; height: 100%;
+      object-fit: cover;
+      transition: transform 0.6s var(--ease);
     }
-    .city-cover::before { width: 260px; height: 260px; right: -80px; bottom: -150px; }
-    .city-cover::after { width: 160px; height: 160px; left: -50px; top: -70px; }
+    .city:hover .city-cover img { transform: scale(1.06); }
+    .city-cover::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0%, transparent 35%, transparent 55%, color-mix(in srgb, var(--cd) 75%, transparent) 100%);
+    }
     .city-emoji {
-      position: relative; z-index: 1;
+      position: absolute; left: 16px; bottom: -22px; z-index: 2;
       display: grid; place-items: center;
-      width: 84px; height: 84px; border-radius: 26px;
-      background: rgba(255, 255, 255, 0.18);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 30px -10px rgba(0, 0, 0, 0.4);
-      font-size: 46px;
+      width: 52px; height: 52px; border-radius: 16px;
+      background: linear-gradient(145deg, var(--c), var(--cd));
+      border: 3px solid #fff;
+      box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.5);
+      font-size: 26px;
       transition: transform 0.3s var(--ease);
     }
-    .city:hover .city-emoji { transform: scale(1.08) rotate(-4deg); }
+    .city:hover .city-emoji { transform: rotate(-6deg) scale(1.06); }
+    .city-cover-wrap { position: relative; }
+    .credit {
+      position: absolute; right: 10px; bottom: 8px; z-index: 2;
+      max-width: 70%;
+      font-size: 0.62rem; color: rgba(255, 255, 255, 0.85);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
     .city-country {
-      position: absolute; top: 14px; left: 14px; z-index: 1;
+      position: absolute; top: 14px; left: 14px; z-index: 2;
       padding: 4px 10px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.2); color: #fff;
       font-size: 0.75rem; font-weight: 600; letter-spacing: 0.3px;
       backdrop-filter: blur(6px);
     }
-    .city-body { padding: 20px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+    .city-body { padding: 32px 22px 22px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
     .city h2 { margin: 0; font-size: 1.5rem; font-weight: 800; letter-spacing: -0.5px; }
     .city p { margin: 0; color: var(--muted); line-height: 1.55; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
@@ -129,9 +147,66 @@
     .feature span { display: grid; place-items: center; flex: 0 0 40px; height: 40px; border-radius: 12px; background: #fff; box-shadow: 0 1px 3px rgba(16, 24, 40, 0.1); font-size: 20px; }
     .feature b { display: block; margin-bottom: 3px; }
     .feature div { color: var(--muted); font-size: 0.92rem; line-height: 1.5; }
-    footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 0.82rem; }
+    .fragen {
+      margin-top: 56px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06), 0 20px 50px -30px rgba(16, 24, 40, 0.35);
+    }
+    .fragen-head {
+      padding: 36px 36px 28px;
+      color: #fff;
+      background:
+        radial-gradient(600px 300px at 100% 0%, rgba(255, 255, 255, 0.14), transparent 60%),
+        linear-gradient(135deg, #1f2430, #121419);
+    }
+    .eyebrow { font-size: 0.72rem; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.75; }
+    .fragen-head h2 { margin: 10px 0 8px; font-size: clamp(1.5rem, 3.4vw, 2.1rem); letter-spacing: -0.8px; }
+    .fragen-head p { margin: 0; max-width: 640px; opacity: 0.8; line-height: 1.6; }
+    .scale {
+      display: flex; align-items: center; gap: 6px; margin-top: 20px; flex-wrap: wrap;
+      font-size: 0.8rem; opacity: 0.9;
+    }
+    .scale b {
+      display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255, 255, 255, 0.12); font-size: 0.85rem;
+    }
+    .scale b:last-of-type { background: #fff; color: #121419; }
+    .scale span { margin: 0 6px; }
+    .fragen-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .construct { padding: 28px 36px; }
+    .construct + .construct { border-left: 1px solid var(--border); }
+    .construct h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font-size: 1.08rem; }
+    .construct h3 span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #f1f2f4; font-size: 0.8rem; font-weight: 800; }
+    .construct > p { margin: 0 0 14px 40px; color: var(--muted); font-size: 0.9rem; }
+    .construct ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .construct li {
+      padding: 12px 14px; border-radius: 12px; background: #f7f7f8;
+      font-size: 0.93rem; line-height: 1.45; color: #2c3036;
+    }
+    .fragen-cta {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      padding: 22px 36px; border-top: 1px solid var(--border); background: #fafafa;
+    }
+    .fragen-cta p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .fragen-links { display: flex; gap: 8px; flex-wrap: wrap; }
+    .fragen-links a {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 42px; padding: 0 16px; border-radius: 12px;
+      background: var(--c); color: #fff; text-decoration: none; font-weight: 650; font-size: 0.92rem;
+      box-shadow: 0 6px 16px -8px var(--c);
+      transition: transform 0.15s, filter 0.15s;
+    }
+    .fragen-links a:hover { transform: translateY(-2px); filter: brightness(1.08); }
+    footer { margin-top: 40px; text-align: center; color: var(--muted); font-size: 0.78rem; line-height: 1.8; }
+    footer a { color: inherit; }
 
     @media (max-width: 900px) {
+      .fragen-grid { grid-template-columns: 1fr; }
+      .construct + .construct { border-left: none; border-top: 1px solid var(--border); }
+      .construct, .fragen-head, .fragen-cta { padding-left: 22px; padding-right: 22px; }
       .cities, .features { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
       .city-cover { height: 130px; }
       .wrap { padding-top: 36px; }
@@ -145,13 +220,18 @@
       <div class="logo"><span>🗺️</span> StadtApp</div>
       <h1>Entdecke deine Stadt <em>neu.</em></h1>
       <p class="lead">Besondere Orte, ihre Geschichten und die Menschen dahinter – finde sie, teile deine eigenen und mach dich auf eine Tour.</p>
+      <a class="to-fragen" href="#fragen">Schon ausprobiert? Zu den Fragen ↓</a>
     </header>
 
     <main class="cities">
       <% cities.forEach(function (c) { %>
         <a class="city" href="/<%= c.id %>" style="--c: <%= c.accent %>; --cd: <%= c.accentDark %>">
-          <div class="city-cover">
-            <span class="city-country"><%= c.country %></span>
+          <div class="city-cover-wrap">
+            <div class="city-cover">
+              <img src="<%= c.photo.url %>" alt="<%= c.name %>" loading="lazy" referrerpolicy="no-referrer">
+              <span class="city-country"><%= c.country %></span>
+              <span class="credit">Foto: <%= c.photo.author %> · <%= c.photo.license %></span>
+            </div>
             <span class="city-emoji" aria-hidden="true"><%= c.icon %></span>
           </div>
           <div class="city-body">
@@ -174,7 +254,52 @@
       <div class="feature"><span>🧭</span><div><b>Losziehen</b>Route zum Ziel oder eine ganze Tour – zu Fuß, mit dem Rad oder Auto.</div></div>
     </section>
 
-    <footer>StadtApp · WI 1 Assignment 2 · Kartendaten © OpenStreetMap-Mitwirkende</footer>
+    <section class="fragen" id="fragen" aria-labelledby="fragen-title">
+      <div class="fragen-head">
+        <span class="eyebrow">Fragen · Deine Meinung zählt</span>
+        <h2 id="fragen-title">Wie erlebst du die StadtApp?</h2>
+        <p>Nachdem du die StadtApp ausprobiert hast, beantworte bitte acht kurze Aussagen. Bewerte jede auf einer Skala von 1 bis 7 und erzähl uns, warum.</p>
+        <div class="scale" aria-label="Skala von 1 bis 7">
+          <span>Stimme überhaupt nicht zu</span><b>1</b><b>2</b><b>3</b><b>4</b><b>5</b><b>6</b><b>7</b><span>Stimme voll und ganz zu</span>
+        </div>
+      </div>
+      <div class="fragen-grid">
+        <div class="construct">
+          <h3><span>01</span> Nützlichkeit</h3>
+          <p>Hilft dir die App, dich mit deiner Stadt verbunden zu fühlen?</p>
+          <ol>
+            <li>„Die StadtApp hilft mir, mich meiner Stadt verbunden zu fühlen.“</li>
+            <li>„Mit der StadtApp fühle ich mich meiner Stadt stärker verbunden.“</li>
+            <li>„Mit der StadtApp entdecke ich, was mich mit meiner Stadt verbindet.“</li>
+            <li>„Ich finde die StadtApp nützlich, um mich meiner Stadt verbunden zu fühlen.“</li>
+          </ol>
+        </div>
+        <div class="construct">
+          <h3><span>02</span> Bedienbarkeit</h3>
+          <p>Lässt sich die App einfach und ohne Mühe nutzen?</p>
+          <ol>
+            <li>„Meine Interaktion mit der StadtApp ist klar und verständlich.“</li>
+            <li>„Die Nutzung der StadtApp erfordert keine große geistige Anstrengung.“</li>
+            <li>„Es fällt mir leicht, mit der StadtApp Orte und Touren zu entdecken und anzulegen.“</li>
+            <li>„Ich finde die StadtApp leicht zu bedienen.“</li>
+          </ol>
+        </div>
+      </div>
+      <div class="fragen-cta">
+        <p>Zur Befragung für die Stadt, die du getestet hast:</p>
+        <div class="fragen-links">
+          <% cities.forEach(function (c) { %>
+            <a href="/feedback?city=<%= c.id %>" style="--c: <%= c.accent %>"><%= c.icon %> <%= c.name %></a>
+          <% }) %>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      StadtApp · WI 1 Assignment 2 · Kartendaten © OpenStreetMap-Mitwirkende<br>
+      Fotos von Wikimedia Commons:
+      <% cities.forEach(function (c, i) { %><a href="<%= c.photo.source %>" target="_blank" rel="noopener"><%= c.name %> – <%= c.photo.author %> (<%= c.photo.license %>)</a><%= i < cities.length - 1 ? " · " : "" %><% }) %>
+    </footer>
   </div>
 </body>
 </html>

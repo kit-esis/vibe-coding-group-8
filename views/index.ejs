@@ -145,7 +145,7 @@
   <div id="welcome-modal" class="modal" hidden>
     <div class="modal-backdrop" data-action="close-welcome"></div>
     <div class="modal-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-      <div class="welcome-hero">
+      <div class="welcome-hero" style="--photo: url('<%= city.photo.url %>')">
         <span class="welcome-icon"><%= city.icon %></span>
         <h2 id="welcome-title">Willkommen in <%= city.name %>!</h2>
         <p><%= city.tagline %></p>

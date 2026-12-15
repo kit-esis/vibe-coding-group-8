@@ -156,7 +156,11 @@
   async function loadPois() {
     try {
       const [categories, pois] = await Promise.all([api("GET", "/api/categories"), api("GET", `${API}/pois`)]);
-      categories.forEach((c) => state.categories.set(c.id, c));
+      // Manche Kategorien gibt es nur in bestimmten Städten (z. B. Pintxo-Bar in Bilbao)
+      categories
+        .filter((c) => !c.cities || c.cities.includes(city.id) || pois.some((p) => p.categoryId === c.id))
+        .sort((a, b) => (a.id === "sonstiges") - (b.id === "sonstiges"))
+        .forEach((c) => state.categories.set(c.id, c));
       fillCategorySelect();
       pois.forEach(renderPoi);
       state.loaded = true;
