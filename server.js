@@ -6,6 +6,7 @@ const geocode = require("./lib/geocode");
 const categoriesRouter = require("./lib/categories");
 const routing = require("./lib/routing");
 const toursRouter = require("./lib/tours");
+const listsRouter = require("./lib/lists");
 const { CITIES, CITY_LIST } = require("./lib/cities");
 const i18n = require("./lib/i18n");
 
@@ -32,6 +33,7 @@ app.use("/api/:city", (req, res, next) => {
 const requireCity = (req, res, next) => (req.city ? next() : res.status(404).json({ error: req.t("err.city") }));
 app.use("/api/:city/pois", requireCity, poisRouter);
 app.use("/api/:city/tours", requireCity, toursRouter);
+app.use("/api/:city/lists", requireCity, listsRouter);
 app.use("/api/:city/geocode", requireCity, geocode.createRouter());
 
 // Feedback-Befragung zur Evaluation der StadtApp
