@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b30d2b"><title>Feedback · StadtApp</title>
+  <link rel="stylesheet" href="/css/app.css"><link rel="stylesheet" href="/css/feedback.css">
+</head>
+<body class="feedback-page">
+  <header class="navbar">
+    <a class="brand" href="/"><span class="brand-logo" aria-hidden="true">🏙️</span><span class="brand-name">StadtApp</span></a>
+    <div class="feedback-nav-title">Evaluation &amp; Feedback</div>
+    <nav class="nav-actions"><a class="btn btn-ghost" href="<%= city.name === 'Karlsruhe' ? '/karlsruhe' : '/bilbao' %>">← Zur Karte</a></nav>
+  </header>
+  <main class="feedback-shell">
+    <section class="feedback-intro">
+      <span class="eyebrow">STADTAPP · NUTZERBEFRAGUNG</span>
+      <h1>Wie erlebst du die StadtApp?</h1>
+      <p>Bitte lies jede Aussage vor und lass die befragte Person einen Wert von 1 bis 7 wählen. Halte anschließend fest, warum sie diesen Wert vergeben hat.</p>
+      <div class="scale-legend"><span><b>1</b> Stimme überhaupt nicht zu</span><span><b>7</b> Stimme voll und ganz zu</span></div>
+    </section>
+    <section class="feedback-card">
+      <div class="card-heading"><div><span class="eyebrow">BEFRAGTE PERSON</span><h2>Antworten erfassen</h2></div><span class="progress" id="progress">0 / 8 beantwortet</span></div>
+      <div class="participant-row">
+        <label class="field"><span>Person</span><select id="participant"><option value="Person 1">Person 1</option><option value="Person 2">Person 2</option><option value="Person 3">Person 3</option></select></label>
+        <label class="field"><span>Name / Kürzel (optional)</span><input id="participant-name" maxlength="100" placeholder="z. B. Pseudonym"></label>
+      </div>
+      <form id="feedback-form">
+        <section class="construct">
+          <div class="construct-title"><span>01</span><div><h2>Wahrgenommene Nützlichkeit</h2><p>Wie hilfreich ist die StadtApp dabei, sich mit der eigenen Stadt verbunden zu fühlen?</p></div></div>
+          <div id="usefulness-questions"></div>
+        </section>
+        <section class="construct">
+          <div class="construct-title"><span>02</span><div><h2>Wahrgenommene Nutzungsfreundlichkeit</h2><p>Wie klar, einfach und mühelos lässt sich die StadtApp bedienen?</p></div></div>
+          <div id="ease-questions"></div>
+        </section>
+        <label class="field additional-field"><span>Zusätzliche Antworten und Gesprächsnotizen</span><textarea id="additional" rows="5" maxlength="5000" placeholder="Weitere Aussagen, Beobachtungen oder Antworten aus dem Interview …"></textarea></label>
+        <div class="form-actions"><span id="save-status" role="status"></span><button class="btn btn-primary" type="submit" id="save-button">Antworten speichern</button></div>
+      </form>
+    </section>
+    <section class="feedback-card results-card">
+      <div class="card-heading"><div><span class="eyebrow">AUSWERTUNG</span><h2>Durchschnittswerte</h2></div><button class="btn btn-ghost btn-sm" id="export-csv" type="button">CSV exportieren ↓</button></div>
+      <p class="results-note">Mittelwert aller vorhandenen Bewertungen je Aussage und Konstrukt. Nicht beantwortete Einträge werden nicht als 0 gewertet.</p>
+      <div class="summary-grid">
+        <article class="average-tile"><span>Wahrgenommene Nützlichkeit</span><strong id="usefulness-average">–</strong><small id="usefulness-count">0 Bewertungen</small></article>
+        <article class="average-tile"><span>Wahrgenommene Nutzungsfreundlichkeit</span><strong id="ease-average">–</strong><small id="ease-count">0 Bewertungen</small></article>
+      </div>
+      <div id="participant-status" class="participant-status"></div>
+      <div id="question-averages" class="question-averages"></div>
+    </section>
+  </main>
+  <script src="/js/feedback.js"></script>
+</body></html>
