@@ -112,6 +112,16 @@
     marker.options.title = poi.title;
     marker.setIcon(categoryIcon(categoryOf(poi)));
     marker.bindPopup(popupHtml(poi), { maxWidth: 300 });
+    if (!marker.tourClickBound) {
+      marker.tourClickBound = true;
+      marker.on("click", () => {
+        // Während eine Tour bearbeitet wird, fügt ein Klick den Ort zur Tour hinzu
+        if (tourEditor.active) {
+          marker.closePopup();
+          addStopToEditor(poi.id);
+        }
+      });
+    }
     updateMarkerVisibility(poi.id);
     renderFilterList();
     renderList();
@@ -331,6 +341,7 @@
     try {
       await api("DELETE", `/api/pois/${id}`);
       removePoi(id);
+      await reloadTours();
       toast("POI gelöscht.");
     } catch (err) {
       toast(err.message, "error");
@@ -395,16 +406,20 @@
   const panels = {
     list: { panel: "#list-panel", button: "#btn-list" },
     filter: { panel: "#filter-panel", button: "#btn-filter" },
-    route: { panel: "#route-panel" }
+    route: { panel: "#route-panel" },
+    tours: { panel: "#tours-panel", button: "#btn-tours" }
   };
+  // Fenster, die sich auch auf dem Desktop gegenseitig ersetzen (gleiche Bildschirmseite)
+  const panelGroups = [["list", "tours"], ["filter", "route"]];
 
   function setPanel(name, open) {
     const cfg = panels[name];
     const panel = $(cfg.panel);
     const show = open ?? panel.hidden;
     // Auf dem Smartphone immer nur ein Fenster gleichzeitig
-    if (show && isMobile()) {
-      for (const other of Object.keys(panels)) if (other !== name) setPanel(other, false);
+    if (show) {
+      const others = isMobile() ? Object.keys(panels) : (panelGroups.find((g) => g.includes(name)) || []);
+      for (const other of others) if (other !== name && !$(panels[other].panel).hidden) closePanel(other);
     }
     panel.hidden = !show;
     const btn = $(cfg.button);
@@ -412,6 +427,13 @@
       btn.setAttribute("aria-expanded", String(show));
       btn.classList.toggle("active", show);
     }
+  }
+
+  // Schließt ein Fenster inkl. allem, was dazugehört (Route, Tour-Bearbeitung …)
+  function closePanel(name) {
+    if (name === "route") return hideRoute();
+    if (name === "tours") return closeToursPanel();
+    setPanel(name, false);
   }
 
   // ---------- Zu einem Ort springen ----------
@@ -701,7 +723,9 @@
 
   function startRoute(dest) {
     map.closePopup();
-    hideTour?.();
+    hideTour();
+    if (tourEditor.active) cancelTourEditor();
+    if (!$("#tours-panel").hidden && !isMobile()) renderTourList();
     route.dest = dest;
     route.origin = null; // Standort bei jeder neuen Route neu bestimmen
     clearRouteLayers();
@@ -732,8 +756,320 @@
     }
   }
 
-  // Platzhalter, wird von den Touren überschrieben
-  let hideTour = null;
+  // ---------- Touren ----------
+  const MODE_ICONS = { foot: "🚶", bike: "🚲", car: "🚗" };
+  const tours = new Map(); // id -> Tour
+  const tourView = { id: null, layer: null, request: 0, result: null };
+  const tourEditor = { active: false, id: null, name: "", description: "", mode: "foot", poiIds: [], layer: null };
+
+  async function reloadTours() {
+    try {
+      const list = await api("GET", "/api/tours");
+      tours.clear();
+      list.forEach((t) => tours.set(t.id, t));
+      if (tourView.id && !tours.has(tourView.id)) hideTour();
+      if (!$("#tours-panel").hidden && !tourEditor.active) {
+        tourView.id ? showTour(tourView.id, { fit: false }) : renderTourList();
+      }
+    } catch (err) {
+      toast("Touren konnten nicht geladen werden.", "error");
+    }
+  }
+
+  function tourStops(tour) {
+    return tour.poiIds.map((id) => state.pois.get(id)).filter(Boolean);
+  }
+
+  function numberIcon(n, editing) {
+    return L.divIcon({
+      className: "tour-num-pin" + (editing ? " editing" : ""),
+      html: `<div>${n}</div>`,
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
+      popupAnchor: [0, -14]
+    });
+  }
+
+  function openToursPanel() {
+    setPanel("tours", true);
+    if (!tourEditor.active && !tourView.id) renderTourList();
+  }
+
+  function closeToursPanel() {
+    if (tourEditor.active) cancelTourEditor();
+    hideTour();
+    setPanel("tours", false);
+  }
+
+  $("#btn-tours").addEventListener("click", () => {
+    if ($("#tours-panel").hidden) openToursPanel();
+    else closeToursPanel();
+  });
+
+  // --- Übersicht aller Touren ---
+  function renderTourList() {
+    $("#tours-title").textContent = "Touren";
+    const list = [...tours.values()].sort((a, b) => a.name.localeCompare(b.name, "de"));
+    $("#tours-body").innerHTML = `
+      <div class="tours-toolbar">
+        <button type="button" class="btn btn-primary" data-action="tour-new">＋ Neue Tour</button>
+      </div>
+      <ul class="tour-list">
+        ${list.length ? list.map((t) => `
+          <li class="tour-item">
+            <button type="button" class="tour-open" data-action="tour-show" data-id="${escapeHtml(t.id)}">
+              <span class="tour-icon" aria-hidden="true">${MODE_ICONS[t.mode] || "🚶"}</span>
+              <span class="item-text">
+                <span class="item-title">${escapeHtml(t.name)}</span>
+                <span class="item-sub">${tourStops(t).length} Orte · ${MODE_LABELS[t.mode] || ""}</span>
+              </span>
+            </button>
+            <button type="button" class="stop-btn" data-action="tour-edit" data-id="${escapeHtml(t.id)}" title="Bearbeiten" aria-label="Tour bearbeiten">✎</button>
+            <button type="button" class="stop-btn" data-action="tour-delete" data-id="${escapeHtml(t.id)}" title="Löschen" aria-label="Tour löschen">🗑</button>
+          </li>`).join("") : `<li class="empty">Noch keine Touren. Eine Tour verbindet mehrere Orte zu einem Rundgang – leg mit „Neue Tour“ die erste an.</li>`}
+      </ul>`;
+  }
+
+  // --- Tour auf der Karte anzeigen ---
+  function hideTour() {
+    tourView.request++;
+    if (tourView.layer) map.removeLayer(tourView.layer);
+    tourView.layer = null;
+    tourView.id = null;
+    tourView.result = null;
+  }
+
+  function renderTourDetail(tour, info) {
+    const stops = tourStops(tour);
+    const legs = tourView.result?.legs || [];
+    $("#tours-title").textContent = tour.name;
+    let stats = "";
+    if (stops.length < 2) {
+      stats = `<p class="tour-warning">Diese Tour hat nur noch ${stops.length} Ort${stops.length === 1 ? "" : "e"}, weil Orte gelöscht wurden. Bearbeite sie, um neue Orte hinzuzufügen.</p>`;
+    } else if (info === "loading") {
+      stats = `<span class="muted">Route wird berechnet …</span>`;
+    } else if (info === "error") {
+      stats = `<p class="tour-warning">Die Route konnte gerade nicht berechnet werden.</p>`;
+    } else if (tourView.result) {
+      stats = `
+        <div class="route-stats">
+          <div><strong>${formatDistance(tourView.result.distance)}</strong><span>Gesamtentfernung</span></div>
+          <div><strong>${formatDuration(tourView.result.duration)}</strong><span>geschätzte Dauer (${MODE_LABELS[tour.mode]})</span></div>
+        </div>`;
+    }
+    $("#tours-body").innerHTML = `
+      <div class="tour-section">
+        <p class="muted" style="margin:0 0 10px">${MODE_ICONS[tour.mode]} Empfohlen: ${MODE_LABELS[tour.mode]}</p>
+        ${tour.description ? `<p class="tour-desc">${escapeHtml(tour.description)}</p>` : ""}
+        ${stats}
+      </div>
+      <div class="tour-section">
+        <h3>Stationen</h3>
+        <ol class="stop-list">
+          ${stops.map((p, i) => `
+            <li>
+              <span class="stop-num">${i + 1}</span>
+              <span class="stop-name"><button type="button" data-action="tour-stop-focus" data-id="${escapeHtml(p.id)}">${escapeHtml(p.title)}</button></span>
+            </li>
+            ${legs[i] && i < stops.length - 1 ? `<li class="stop-leg">↓ ${formatDistance(legs[i].distance)} · ${formatDuration(legs[i].duration)}</li>` : ""}`).join("")}
+        </ol>
+      </div>
+      <div class="tour-footer">
+        <button type="button" class="btn btn-ghost" data-action="tour-back">← Alle Touren</button>
+        <button type="button" class="btn btn-ghost" data-action="tour-edit" data-id="${escapeHtml(tour.id)}">Bearbeiten</button>
+        <button type="button" class="btn btn-danger" data-action="tour-delete" data-id="${escapeHtml(tour.id)}">Löschen</button>
+      </div>`;
+  }
+
+  async function showTour(id, { fit = true } = {}) {
+    const tour = tours.get(id);
+    if (!tour) return;
+    hideRoute();
+    hideTour();
+    tourView.id = id;
+    const requestId = ++tourView.request;
+    setPanel("tours", true);
+
+    const stops = tourStops(tour);
+    tourView.layer = L.layerGroup().addTo(map);
+    stops.forEach((poi, i) => {
+      L.marker([poi.lat, poi.lng], { icon: numberIcon(i + 1), zIndexOffset: 800, title: poi.title })
+        .bindPopup(popupHtml(poi), { maxWidth: 300 })
+        .addTo(tourView.layer);
+    });
+    if (stops.length && fit) {
+      map.fitBounds(L.latLngBounds(stops.map((p) => [p.lat, p.lng])), { padding: [60, 60], maxZoom: 16 });
+    }
+    if (stops.length < 2) return renderTourDetail(tour);
+
+    renderTourDetail(tour, "loading");
+    try {
+      const result = await fetchRoute(tour.mode, stops.map((p) => L.latLng(p.lat, p.lng)));
+      if (requestId !== tourView.request) return;
+      tourView.result = result;
+      L.polyline(result.path, { color: "#b30d2b", weight: 5, opacity: 0.8 }).addTo(tourView.layer);
+      renderTourDetail(tour);
+    } catch (err) {
+      if (requestId !== tourView.request) return;
+      renderTourDetail(tour, "error");
+    }
+  }
+
+  async function deleteTour(id) {
+    const tour = tours.get(id);
+    if (!tour) return;
+    const ok = await confirmDialog(`Tour „${tour.name}“ wirklich löschen?`);
+    if (!ok) return;
+    try {
+      await api("DELETE", `/api/tours/${id}`);
+      tours.delete(id);
+      if (tourView.id === id) hideTour();
+      renderTourList();
+      toast("Tour gelöscht.");
+    } catch (err) {
+      toast(err.message, "error");
+    }
+  }
+
+  // --- Tour anlegen / bearbeiten ---
+  function startTourEditor(id) {
+    const tour = id ? tours.get(id) : null;
+    hideRoute();
+    hideTour();
+    stopPicking();
+    map.closePopup();
+    Object.assign(tourEditor, {
+      active: true,
+      id: tour ? tour.id : null,
+      name: tour ? tour.name : "",
+      description: tour ? tour.description || "" : "",
+      mode: tour ? tour.mode : "foot",
+      poiIds: tour ? tour.poiIds.filter((pid) => state.pois.has(pid)) : [],
+      layer: L.layerGroup().addTo(map)
+    });
+    $("#map").classList.add("tour-editing");
+    setPanel("tours", true);
+    renderTourEditor();
+    if (isMobile()) toast("Tippe auf Orte auf der Karte, um sie hinzuzufügen.");
+  }
+
+  function endTourEditor() {
+    if (tourEditor.layer) map.removeLayer(tourEditor.layer);
+    Object.assign(tourEditor, { active: false, id: null, layer: null, poiIds: [] });
+    $("#map").classList.remove("tour-editing");
+  }
+
+  function cancelTourEditor() {
+    endTourEditor();
+    renderTourList();
+  }
+
+  function renderEditorMarkers() {
+    tourEditor.layer.clearLayers();
+    tourEditor.poiIds.forEach((id, i) => {
+      const poi = state.pois.get(id);
+      if (!poi) return;
+      L.marker([poi.lat, poi.lng], { icon: numberIcon(i + 1, true), zIndexOffset: 900, interactive: false, title: poi.title })
+        .addTo(tourEditor.layer);
+    });
+  }
+
+  function renderTourEditor(error) {
+    const ids = tourEditor.poiIds;
+    $("#tours-title").textContent = tourEditor.id ? "Tour bearbeiten" : "Neue Tour";
+    $("#tours-body").innerHTML = `
+      <form id="tour-form" class="tour-section tour-editor" novalidate>
+        <label class="field">
+          <span>Name *</span>
+          <input name="name" type="text" maxlength="120" required autocomplete="off" placeholder="z. B. Pintxo-Runde durch die Altstadt" value="${escapeHtml(tourEditor.name)}">
+        </label>
+        <label class="field">
+          <span>Beschreibung</span>
+          <textarea name="description" rows="2" maxlength="1000" placeholder="Worum geht es bei dieser Tour?">${escapeHtml(tourEditor.description)}</textarea>
+        </label>
+        <div class="field">
+          <span>Empfohlene Fortbewegung</span>
+          <div class="mode-switch" role="group" aria-label="Fortbewegungsart">
+            ${["foot", "bike", "car"].map((m) => `<button type="button" class="mode-btn ${tourEditor.mode === m ? "active" : ""}" data-action="tour-editor-mode" data-mode="${m}">${MODE_ICONS[m]} ${MODE_LABELS[m]}</button>`).join("")}
+          </div>
+        </div>
+      </form>
+      <div class="tour-section">
+        <h3>Orte (${ids.length})</h3>
+        <p class="tour-hint">👆 Klicke auf der Karte nacheinander auf die Orte, die zur Tour gehören. Die Reihenfolge kannst du hier ändern.</p>
+        <ol class="stop-list" style="margin-top:10px">
+          ${ids.map((id, i) => {
+            const poi = state.pois.get(id);
+            return `
+              <li>
+                <span class="stop-num">${i + 1}</span>
+                <span class="stop-name">${escapeHtml(poi ? poi.title : "?")}</span>
+                <button type="button" class="stop-btn" data-action="tour-stop-up" data-index="${i}" ${i === 0 ? "disabled" : ""} aria-label="Nach oben">↑</button>
+                <button type="button" class="stop-btn" data-action="tour-stop-down" data-index="${i}" ${i === ids.length - 1 ? "disabled" : ""} aria-label="Nach unten">↓</button>
+                <button type="button" class="stop-btn" data-action="tour-stop-remove" data-index="${i}" aria-label="Entfernen">✕</button>
+              </li>`;
+          }).join("")}
+        </ol>
+        ${ids.length < 2 ? `<p class="muted" style="margin:8px 0 0;font-size:.88rem">Mindestens zwei Orte auswählen.</p>` : ""}
+        ${error ? `<p class="form-error">${escapeHtml(error)}</p>` : ""}
+      </div>
+      <div class="tour-footer">
+        <button type="button" class="btn btn-ghost" data-action="tour-editor-cancel">Abbrechen</button>
+        <button type="button" class="btn btn-primary" data-action="tour-editor-save" ${ids.length < 2 ? "disabled" : ""}>Speichern</button>
+      </div>`;
+    const form = $("#tour-form");
+    form.elements.name.addEventListener("input", (e) => { tourEditor.name = e.target.value; });
+    form.elements.description.addEventListener("input", (e) => { tourEditor.description = e.target.value; });
+    form.addEventListener("submit", (e) => e.preventDefault());
+    renderEditorMarkers();
+  }
+
+  function addStopToEditor(poiId) {
+    const ids = tourEditor.poiIds;
+    if (ids[ids.length - 1] === poiId) {
+      toast("Dieser Ort ist schon der letzte der Tour.");
+      return;
+    }
+    if (ids.length >= 25) {
+      toast("Eine Tour kann höchstens 25 Orte haben.", "error");
+      return;
+    }
+    ids.push(poiId);
+    renderTourEditor();
+    const list = document.querySelector("#tours-body .stop-list");
+    list?.lastElementChild?.scrollIntoView({ block: "nearest" });
+  }
+
+  function moveStop(index, delta) {
+    const ids = tourEditor.poiIds;
+    const target = index + delta;
+    if (target < 0 || target >= ids.length) return;
+    [ids[index], ids[target]] = [ids[target], ids[index]];
+    renderTourEditor();
+  }
+
+  async function saveTourEditor() {
+    const payload = {
+      name: tourEditor.name.trim(),
+      description: tourEditor.description.trim(),
+      mode: tourEditor.mode,
+      poiIds: tourEditor.poiIds
+    };
+    if (!payload.name) return renderTourEditor("Bitte einen Namen für die Tour angeben.");
+    if (payload.poiIds.length < 2) return renderTourEditor("Eine Tour braucht mindestens zwei Orte.");
+    try {
+      const saved = tourEditor.id
+        ? await api("PUT", `/api/tours/${tourEditor.id}`, payload)
+        : await api("POST", "/api/tours", payload);
+      const isNew = !tourEditor.id;
+      tours.set(saved.id, saved);
+      endTourEditor();
+      toast(isNew ? "Tour angelegt." : "Tour gespeichert.");
+      showTour(saved.id);
+    } catch (err) {
+      renderTourEditor(err.message);
+    }
+  }
 
   // ---------- Klicks (Popups, Modals, Hinweise) ----------
   document.addEventListener("click", (e) => {
@@ -762,6 +1098,39 @@
       }
     } else if (action === "close-route") {
       hideRoute();
+    } else if (action === "close-tours") {
+      closeToursPanel();
+    } else if (action === "tour-new") {
+      startTourEditor(null);
+    } else if (action === "tour-show") {
+      showTour(id);
+    } else if (action === "tour-back") {
+      hideTour();
+      renderTourList();
+    } else if (action === "tour-edit") {
+      startTourEditor(id);
+    } else if (action === "tour-delete") {
+      deleteTour(id);
+    } else if (action === "tour-stop-focus") {
+      const poi = state.pois.get(id);
+      if (poi) {
+        map.flyTo([poi.lat, poi.lng], Math.max(map.getZoom(), 17), { duration: 0.6 });
+        if (isMobile()) setPanel("tours", false);
+      }
+    } else if (action === "tour-editor-mode") {
+      tourEditor.mode = target.dataset.mode;
+      renderTourEditor();
+    } else if (action === "tour-stop-up") {
+      moveStop(Number(target.dataset.index), -1);
+    } else if (action === "tour-stop-down") {
+      moveStop(Number(target.dataset.index), 1);
+    } else if (action === "tour-stop-remove") {
+      tourEditor.poiIds.splice(Number(target.dataset.index), 1);
+      renderTourEditor();
+    } else if (action === "tour-editor-cancel") {
+      cancelTourEditor();
+    } else if (action === "tour-editor-save") {
+      saveTourEditor();
     } else if (action === "close-list") {
       setPanel("list", false);
     } else if (action === "focus-poi") {
@@ -785,9 +1154,10 @@
     else if (state.picking) stopPicking();
     else if (!$("#filter-panel").hidden) setPanel("filter", false);
     else if (!$("#list-panel").hidden) setPanel("list", false);
+    else if (!$("#tours-panel").hidden && !tourEditor.active) closeToursPanel();
   });
 
-  loadPois();
+  loadPois().then(reloadTours);
 
   window.stadtMap = map;
 })();

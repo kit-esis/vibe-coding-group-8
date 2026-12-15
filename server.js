@@ -5,6 +5,7 @@ const poisRouter = require("./lib/pois");
 const geocode = require("./lib/geocode");
 const categoriesRouter = require("./lib/categories");
 const routing = require("./lib/routing");
+const toursRouter = require("./lib/tours");
 
 const app = express();
 app.set("view engine", "ejs");
@@ -38,6 +39,7 @@ app.use("/vendor/leaflet", express.static(path.join(__dirname, "node_modules/lea
 // API
 app.use("/api/categories", categoriesRouter);
 app.use("/api/pois", poisRouter);
+app.use("/api/tours", toursRouter);
 app.use("/api/geocode", geocode.createRouter(CITY));
 app.use("/api/route", routing.router);
 
