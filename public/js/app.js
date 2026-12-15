@@ -240,6 +240,7 @@
     const poi = state.pois.get(id);
     const marker = state.markers.get(id);
     if (!poi || !marker) return;
+    if (tourView.id) { map.removeLayer(marker); return; }
     if (isPoiVisible(poi)) marker.addTo(map);
     else map.removeLayer(marker);
   }
@@ -1320,6 +1321,7 @@
     tourView.layer = null;
     tourView.id = null;
     tourView.result = null;
+    for (const id of state.markers.keys()) updateMarkerVisibility(id);
   }
 
   function renderTourDetail(tour, info) {
@@ -1373,6 +1375,8 @@
     tourView.id = id;
     const requestId = ++tourView.request;
     setPanel("tours", true);
+    // Bei einer ausgewählten Tour nur deren nummerierte Stationen zeigen.
+    for (const marker of state.markers.values()) map.removeLayer(marker);
 
     const stops = tourStops(tour);
     tourView.layer = L.layerGroup().addTo(map);
@@ -1391,7 +1395,7 @@
         .addTo(tourView.layer);
     });
     if (stops.length && fit) {
-      fitToBounds(L.latLngBounds(stops.map((p) => [p.lat, p.lng])), 16);
+      fitToBounds(L.latLngBounds(stops.map((p) => [p.lat, p.lng])), isMobile() ? 18 : 16);
     }
     if (stops.length < 2) return renderTourDetail(tour);
 
@@ -1405,7 +1409,7 @@
       const line = L.polyline(result.path, { color: accent, weight: 5, opacity: 0.9, interactive: false }).addTo(tourView.layer);
       drawLines([casing, line], fit);
       renderTourDetail(tour);
-      if (fit) fitToBounds(line.getBounds(), 16);
+      if (fit) fitToBounds(line.getBounds(), isMobile() ? 18 : 16);
     } catch (err) {
       if (requestId !== tourView.request) return;
       renderTourDetail(tour, "error");
