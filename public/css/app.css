@@ -551,3 +551,13 @@ body {
 @media (max-width: 720px) {
   .leaflet-bottom.leaflet-right .leaflet-control-zoom { display: none; } /* Zoomen per Fingergeste */
 }
+
+@media (max-width: 720px) {
+  .nav-actions { margin-left: auto; }
+}
+@media (max-width: 440px) {
+  .navbar { column-gap: 8px; }
+  .nav-actions { gap: 6px; }
+  #btn-new-poi .btn-label { display: none; }
+  #btn-new-poi { width: 38px; padding: 0; justify-content: center; font-size: 1.15rem; }
+}
