@@ -885,9 +885,17 @@ button { font-family: inherit; }
 /* ---------- Smartphone ---------- */
 @media (max-width: 720px) {
   :root { --nav-height: auto; }
-  .navbar { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; row-gap: 10px; column-gap: 8px; }
+  .navbar { flex-wrap: wrap; padding: 6px max(12px, env(safe-area-inset-right)) 7px max(12px, env(safe-area-inset-left)); row-gap: 4px; column-gap: 6px; }
   .search-wrap { order: 3; flex-basis: 100%; max-width: none; margin: 0; }
-  .search-wrap input { height: 42px; }
+  .search-wrap input { height: 36px; font-size: .88rem; }
+  .map-page .brand { padding-top: 2px; padding-bottom: 2px; }
+  .map-page .brand-logo { width: 32px; height: 32px; flex-basis: 32px; font-size: 17px; }
+  .map-page .brand-name { font-size: 1rem; }
+  .map-page .nav-actions .btn { height: 34px; min-height: 34px; }
+  .map-page .nav-actions .btn-ghost { width: 34px; padding: 0; }
+  .map-page #btn-theme .btn-label { display: none; }
+  .map-page .nav-actions .lang-switch > summary { width: 34px; height: 34px; padding: 0; justify-content: center; }
+  .map-page .nav-actions { gap: 3px; }
   .nav-actions { gap: 4px; }
   .btn-feedback { display: none; }
   .brand-logo { width: 36px; height: 36px; flex-basis: 36px; font-size: 19px; }
