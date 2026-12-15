@@ -1610,6 +1610,8 @@
       saveTourEditor();
     } else if (action === "close-list") {
       setPanel("list", false);
+    } else if (action === "close-lists") {
+      setPanel("lists", false);
     } else if (action === "focus-poi") {
       focusPoi(id);
     } else if (action === "search-select") {
