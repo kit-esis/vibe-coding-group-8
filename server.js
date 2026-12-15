@@ -101,8 +101,7 @@ app.get("/admin", (req, res) => {
   res.render("admin-login", { error: "" });
 });
 app.post("/admin/login", (req, res) => {
-  const password = process.env.ADMIN_PASSWORD;
-  if (!password) return res.status(503).render("admin-login", { error: "Admin-Zugang ist noch nicht eingerichtet (ADMIN_PASSWORD fehlt)." });
+  const password = ADMIN_PASSWORD;
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   const attempt = loginAttempts.get(ip) || { count: 0, since: Date.now() };
   if (Date.now() - attempt.since > 15 * 60 * 1000) { attempt.count = 0; attempt.since = Date.now(); }
