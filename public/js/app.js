@@ -73,15 +73,17 @@
   L.control.zoom({ position: "bottomright" }).addTo(map);
 
   // Kartenstile: Hell und Klassisch sind OpenStreetMap, Satellit sind Esri-Luftbilder
+  // OSM verlangt einen Referer: Ohne ihn kommt statt der Kachel ein "403 Access blocked"-Bild.
+  // Deshalb nirgends referrerpolicy="no-referrer" für diese Kacheln setzen (auch nicht bei den Vorschaubildern).
   const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' + t("map.contributors");
   const BASEMAPS = {
     // OSM-Kacheln, per CSS-Filter etwas heller und ruhiger, damit die Marker besser hervortreten
     light: {
-      url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       options: { maxZoom: 19, attribution: OSM_ATTR, className: "tiles-soft" }
     },
     osm: {
-      url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
       options: { maxZoom: 19, attribution: OSM_ATTR }
     },
     satellite: {
@@ -106,7 +108,7 @@
     const x = Math.floor(((lng + 180) / 360) * n);
     const rad = (lat * Math.PI) / 180;
     const y = Math.floor(((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2) * n);
-    return L.Util.template(BASEMAPS[name].url, { s: "a", z, x, y, r: "" });
+    return L.Util.template(BASEMAPS[name].url, { z, x, y });
   }
   document.querySelectorAll(".layer-option").forEach((b) => {
     b.querySelector("img").src = basemapThumb(b.dataset.basemap);
