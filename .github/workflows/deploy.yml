@@ -64,6 +64,7 @@ jobs:
           API_KEY: ${{ secrets.PORTAINER_API_KEY }}
           STACK_ID: ${{ secrets.PORTAINER_STACK_ID }}
           ENDPOINT_ID: ${{ secrets.PORTAINER_ENDPOINT_ID }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
 
@@ -73,11 +74,22 @@ jobs:
             -o stack.json \
             || { cat stack.json; exit 1; }
 
+          if [ -z "$ADMIN_PASSWORD" ]; then
+            echo "::warning::Secret ADMIN_PASSWORD fehlt. Ohne Wert in Portainer bleibt der Adminbereich gesperrt."
+          fi
+
+          # Vorhandene Portainer-Variablen behalten, ADMIN_PASSWORD aus dem Secret setzen.
+          jq '(.Env // []) as $env
+            | if env.ADMIN_PASSWORD == "" then $env
+              else ($env | map(select(.name != "ADMIN_PASSWORD")))
+                + [{name: "ADMIN_PASSWORD", value: env.ADMIN_PASSWORD}]
+              end' stack.json > env.json
+
           jq -n \
             --rawfile file docker-compose.yml \
-            --argjson env "$(jq '.Env // []' stack.json)" \
+            --slurpfile env env.json \
             '{
-              env: $env,
+              env: $env[0],
               prune: false,
               pullImage: true,
               stackFileContent: $file

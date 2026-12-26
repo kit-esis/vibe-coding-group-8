@@ -41,10 +41,13 @@ app.use("/api/:city/geocode", requireCity, geocode.createRouter());
 // Admin-Authentifizierung: signiertes, zeitlich begrenztes HttpOnly-Cookie.
 const ADMIN_COOKIE = "stadtapp_admin";
 const ADMIN_SESSION_MS = 8 * 60 * 60 * 1000;
-// Demo-Zugang: funktioniert auch ohne Portainer-/GitHub-Secrets.
-// Nur für unvertrauliche Demo-Daten verwenden; Werte sind im Quellcode sichtbar.
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Admin123";
-const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || "stadtapp-demo-session-secret-2026";
+// Das Passwort kommt ausschließlich aus der Umgebung (GitHub-Secret ADMIN_PASSWORD,
+// siehe deploy.yml). Ohne Passwort bleibt der Adminbereich gesperrt.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+// Ohne eigenen Wert gilt ein zufälliger Schlüssel: Nach jedem Neustart ist eine neue Anmeldung nötig.
+const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+const ADMIN_DISABLED = "Der Adminbereich ist gesperrt, weil auf dem Server kein Passwort eingerichtet ist.";
+if (!ADMIN_PASSWORD) console.warn("ADMIN_PASSWORD fehlt: Der Adminbereich ist gesperrt.");
 const loginAttempts = new Map();
 function safeEqual(a, b) {
   const left = Buffer.from(String(a)); const right = Buffer.from(String(b));
@@ -98,10 +101,13 @@ app.get("/api/feedback", (req, res) => {
 app.get("/admin", (req, res) => {
   res.set("Cache-Control", "no-store");
   if (validAdmin(req)) return res.redirect("/admin/feedback");
+  if (!ADMIN_PASSWORD) return res.status(503).render("admin-login", { error: ADMIN_DISABLED });
   res.render("admin-login", { error: "" });
 });
 app.post("/admin/login", (req, res) => {
   const password = ADMIN_PASSWORD;
+  // Wichtig: Ein leeres Passwort darf nie als gültige Anmeldung zählen.
+  if (!password) return res.status(503).render("admin-login", { error: ADMIN_DISABLED });
   const ip = req.ip || req.socket.remoteAddress || "unknown";
   const attempt = loginAttempts.get(ip) || { count: 0, since: Date.now() };
   if (Date.now() - attempt.since > 15 * 60 * 1000) { attempt.count = 0; attempt.since = Date.now(); }
