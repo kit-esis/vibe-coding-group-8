@@ -16,7 +16,9 @@
       { "key": "sanmames", "title": "San Mamés", "categoryId": "sport", "lat": 43.264204, "lng": -2.949391, "address": "Ventosa bidea, 48014 Bilbao", "description": "Stadion des Athletic Club, der traditionell nur mit Spielern aus dem Baskenland antritt. Spitzname: „die Kathedrale“." }
     ],
     "tours": [
-      { "name": "Klassiker an der Ría", "mode": "foot", "description": "Vom Guggenheim am Fluss entlang in die Altstadt: Brücken, Theater, Kathedrale und Pintxos auf der Plaza Nueva.", "stops": ["guggenheim", "zubizuri", "arriaga", "ribera", "catedral", "plazanueva"] }
+      { "name": "Klassiker an der Ría", "mode": "foot", "description": "Vom Guggenheim am Fluss entlang in die Altstadt: Brücken, Theater, Kathedrale und Pintxos auf der Plaza Nueva.", "stops": ["guggenheim", "zubizuri", "arriaga", "ribera", "catedral", "plazanueva"] },
+      { "name": "Kunst, Park & Fußball", "mode": "foot", "description": "Vom alten Weinlager Azkuna Zentroa über das Museo de Bellas Artes und den Parque de Doña Casilda bis zum Stadion San Mamés.", "stops": ["azkuna", "bellasartes", "casilda", "sanmames"] },
+      { "name": "Bilbao von oben", "mode": "foot", "description": "Erst zur Basílica de Begoña, dann über die Plaza Nueva und die Brücke Zubizuri zur Talstation des Funicular de Artxanda. Mit der Bahn geht es hinauf zum Aussichtspunkt.", "stops": ["begona", "plazanueva", "zubizuri", "artxanda"] }
     ]
   },
   "karlsruhe": {
@@ -33,7 +35,9 @@
       { "key": "turmberg", "title": "Turmberg", "categoryId": "sehenswuerdigkeit", "lat": 48.99682, "lng": 8.485349, "address": "Reichardtstraße, 76227 Karlsruhe", "description": "Karlsruhes Hausberg in Durlach mit Aussichtsturm. Hinauf fährt die Turmbergbahn, eine der ältesten Standseilbahnen Deutschlands." }
     ],
     "tours": [
-      { "name": "Fächerstadt-Runde", "mode": "foot", "description": "Vom Marktplatz zum Schloss und durch den Schlossgarten: die wichtigsten Orte im Zentrum in einer Stunde.", "stops": ["pyramide", "stadtkirche", "schloss", "bverfg", "botanisch", "schlossgarten"] }
+      { "name": "Fächerstadt-Runde", "mode": "foot", "description": "Vom Marktplatz zum Schloss und durch den Schlossgarten: die wichtigsten Orte im Zentrum in einer Stunde.", "stops": ["pyramide", "stadtkirche", "schloss", "bverfg", "botanisch", "schlossgarten"] },
+      { "name": "Kunst, Tiere & Campus", "mode": "bike", "description": "Vom ZKM am Zoologischen Stadtgarten vorbei zur Pyramide auf dem Marktplatz und weiter zum KIT Campus Süd.", "stops": ["zkm", "zoo", "pyramide", "kit"] },
+      { "name": "Grüne Tour zum Turmberg", "mode": "bike", "description": "Botanischer Garten, Schlossgarten und KIT, danach quer durch die Oststadt nach Durlach. Zum Schluss wartet der steile Turmberg mit Blick über die Stadt.", "stops": ["botanisch", "schlossgarten", "kit", "turmberg"] }
     ]
   },
   "heidelberg": {
@@ -50,7 +54,9 @@
       { "key": "neckarwiese", "title": "Neckarwiese", "categoryId": "park", "lat": 49.413185, "lng": 8.694146, "address": "Uferstraße, 69120 Heidelberg", "description": "Große Wiese am Nordufer des Neckars, im Sommer Treffpunkt zum Grillen, Sonnen und Volleyball." }
     ],
     "tours": [
-      { "name": "Altstadt & Aussicht", "mode": "foot", "description": "Durch die Uni-Altstadt zur Alten Brücke und hinauf auf den Philosophenweg mit Blick aufs Schloss.", "stops": ["altuni", "karzer", "ub", "heiliggeist", "ritter", "altebruecke", "philosophenweg"] }
+      { "name": "Altstadt & Aussicht", "mode": "foot", "description": "Durch die Uni-Altstadt zur Alten Brücke und hinauf auf den Philosophenweg mit Blick aufs Schloss.", "stops": ["altuni", "karzer", "ub", "heiliggeist", "ritter", "altebruecke", "philosophenweg"] },
+      { "name": "Schloss & Königstuhl", "mode": "foot", "description": "Von der Heiliggeistkirche hinauf zum Schloss und weiter auf den Königstuhl. Der Weg ist steil, alternativ fährt die Bergbahn.", "stops": ["heiliggeist", "schloss", "koenigstuhl"] },
+      { "name": "Studentisches Heidelberg", "mode": "foot", "description": "Universitätsbibliothek, Alte Universität und Studentenkarzer, dann über die Alte Brücke zum Ausruhen auf die Neckarwiese.", "stops": ["ub", "altuni", "karzer", "altebruecke", "neckarwiese"] }
     ]
   }
 }

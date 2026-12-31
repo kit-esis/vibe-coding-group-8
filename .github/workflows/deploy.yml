@@ -65,6 +65,7 @@ jobs:
           STACK_ID: ${{ secrets.PORTAINER_STACK_ID }}
           ENDPOINT_ID: ${{ secrets.PORTAINER_ENDPOINT_ID }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          KI_API_KEY: ${{ secrets.KI_API_KEY }}
         run: |
           set -euo pipefail
 
@@ -77,13 +78,15 @@ jobs:
           if [ -z "$ADMIN_PASSWORD" ]; then
             echo "::warning::Secret ADMIN_PASSWORD fehlt. Ohne Wert in Portainer bleibt der Adminbereich gesperrt."
           fi
+          if [ -z "$KI_API_KEY" ]; then
+            echo "::warning::Secret KI_API_KEY fehlt. Ohne Wert in Portainer erzählt der KI-Reiseführer keine Geschichten."
+          fi
 
-          # Vorhandene Portainer-Variablen behalten, ADMIN_PASSWORD aus dem Secret setzen.
-          jq '(.Env // []) as $env
-            | if env.ADMIN_PASSWORD == "" then $env
-              else ($env | map(select(.name != "ADMIN_PASSWORD")))
-                + [{name: "ADMIN_PASSWORD", value: env.ADMIN_PASSWORD}]
-              end' stack.json > env.json
+          # Vorhandene Portainer-Variablen behalten, gesetzte Secrets überschreiben.
+          jq 'reduce ("ADMIN_PASSWORD", "KI_API_KEY") as $name (.Env // [];
+              if (env[$name] // "") == "" then .
+              else map(select(.name != $name)) + [{name: $name, value: env[$name]}]
+              end)' stack.json > env.json
 
           jq -n \
             --rawfile file docker-compose.yml \

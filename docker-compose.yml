@@ -5,6 +5,7 @@ services:
       - "${PORT:-3000}:3000"
     environment:
       ADMIN_PASSWORD: "${ADMIN_PASSWORD:-}"
+      KI_API_KEY: "${KI_API_KEY:-}"
     volumes:
       - data:/app/data
 
