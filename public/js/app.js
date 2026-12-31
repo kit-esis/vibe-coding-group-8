@@ -188,6 +188,7 @@
         ${desc}
         ${address}
         ${author}
+        <button type="button" class="btn btn-ghost btn-sm btn-story" data-action="tell-story" data-id="${escapeHtml(poi.id)}">${icon("book")} ${t("story.tell")}</button>
         <div class="actions">
           <button type="button" class="btn btn-primary btn-sm btn-route" data-action="route-to" data-kind="poi" data-id="${poi.id}">${icon("nav")} ${t("popup.routeHere")}</button>
           <button type="button" class="icon-btn" data-action="edit-poi" data-id="${poi.id}" title="${t("common.edit")}" aria-label="${t("common.edit")}">${icon("pencil")}</button>
@@ -638,8 +639,10 @@
       const others = isMobile() ? Object.keys(panels) : (panelGroups.find((g) => g.includes(name)) || []);
       for (const other of others) if (other !== name && isShown($(panels[other].panel))) closePanel(other);
     }
-    if (show) showEl(panel);
-    else hideEl(panel);
+    if (show) {
+      showEl(panel);
+      window.StadtStory?.yield(); // das zuletzt geöffnete Fenster liegt oben
+    } else hideEl(panel);
     updateDiscoverVisibility();
     const btn = $(cfg.button);
     if (btn) {
@@ -1710,6 +1713,7 @@
     if (isShown($("#welcome-modal"))) showWelcome(false);
     else if (isShown(modal)) closeForm();
     else if (state.picking) stopPicking();
+    else if (window.StadtStory?.isOpen() && !isShown($("#confirm-modal"))) window.StadtStory.close();
     else if (isShown($("#filter-panel"))) setPanel("filter", false);
     else if (isShown($("#list-panel"))) setPanel("list", false);
     else if (isShown($("#tours-panel")) && !tourEditor.active) closeToursPanel();
@@ -1756,4 +1760,13 @@
   loadPois().then(reloadTours);
 
   window.stadtMap = map;
+  // Schnittstelle für story.js (KI-Reiseführer)
+  window.StadtApp = {
+    api: API,
+    t,
+    icon,
+    getPoi: (id) => state.pois.get(id),
+    isMobile,
+    closePopup: () => map.closePopup()
+  };
 })();

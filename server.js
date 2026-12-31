@@ -7,6 +7,7 @@ const categoriesRouter = require("./lib/categories");
 const routing = require("./lib/routing");
 const toursRouter = require("./lib/tours");
 const listsRouter = require("./lib/lists");
+const story = require("./lib/story");
 const { CITIES, CITY_LIST } = require("./lib/cities");
 const i18n = require("./lib/i18n");
 const crypto = require("crypto");
@@ -24,6 +25,8 @@ app.use("/vendor/leaflet", express.static(path.join(__dirname, "node_modules/lea
 app.use("/vendor/inter", express.static(path.join(__dirname, "node_modules/@fontsource-variable/inter")));
 app.use("/api/categories", categoriesRouter);
 app.use("/api/route", routing.router);
+// Vorlesen einer KI-Geschichte (muss vor /api/:city stehen)
+app.get("/api/stories/:id/audio", story.audio);
 
 // Stadtbezogene Daten: /api/<stadt>/pois, /api/<stadt>/tours, /api/<stadt>/geocode
 app.use("/api/:city", (req, res, next) => {
@@ -33,6 +36,7 @@ app.use("/api/:city", (req, res, next) => {
   next();
 });
 const requireCity = (req, res, next) => (req.city ? next() : res.status(404).json({ error: req.t("err.city") }));
+app.use("/api/:city/pois/:id/story", requireCity, story.router);
 app.use("/api/:city/pois", requireCity, poisRouter);
 app.use("/api/:city/tours", requireCity, toursRouter);
 app.use("/api/:city/lists", requireCity, listsRouter);
